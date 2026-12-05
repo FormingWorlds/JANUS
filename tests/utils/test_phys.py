@@ -163,19 +163,21 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
 def test_satvpw_correction_terms_match_heymsfield_form(temp):
     """Goff-Gratch correction terms of satvpw match the Heymsfield coding below 100 C.
 
-    ``satvpw_Heymsfield`` codes the same terms with a base of 1013.25 mb
-    (``sr = 3.0057166``) instead of 1013.246 mb. The ratio of each function to its
-    own steam-point value removes the base, so the first assertion checks how the
-    correction terms change with temperature: the ratios agree to round-off (about
-    1e-15), and a last-digit error in any coefficient or exponent changes them by
-    7e-10 or more. The second assertion checks the base factor between the 2
-    functions at each temperature; it fails on a correction term that is not zero
-    at the steam point, on a wrong digit in ``sr`` and on a unit or scale slip.
+    ``satvpw_Heymsfield`` codes the same terms with the base ``10**sr`` =
+    1013.24997 mb (``sr = 3.0057166``) instead of 1013.246 mb. The ratio of each
+    function to its own steam-point value removes the base, so the first assertion
+    checks how the correction terms change with temperature: the ratios agree to
+    round-off (about 1e-15), and a last-digit error in a coefficient or exponent of
+    1 of the 2 codings changes them by 7e-10 or more. The second assertion pins the
+    constant factor between the 2 functions; it fails on a correction term that is
+    not zero at the steam point, on a wrong digit in ``sr`` and on a unit or scale
+    slip. Both codings use the same coefficients, so an error made in both passes;
+    only the steam-point test compares with a published value.
     """
     ratio_code = phys.satvpw(temp) / phys.satvpw(373.16)
     ratio_heym = phys.satvpw_Heymsfield(temp) / phys.satvpw_Heymsfield(373.16)
     assert ratio_code == pytest.approx(ratio_heym, rel=1e-12)
-    base_factor = 10**3.0057166 / 1013.246  # 1013.25 mb over 1013.246 mb
+    base_factor = 10**3.0057166 / 1013.246  # coded Heymsfield base over the Goff-Gratch base
     assert phys.satvpw_Heymsfield(temp) / phys.satvpw(temp) == pytest.approx(
         base_factor, rel=1e-9
     )

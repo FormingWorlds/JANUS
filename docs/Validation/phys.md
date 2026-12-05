@@ -45,7 +45,7 @@ This page checks the thermodynamic relations of `janus.utils.phys`: the saturati
     - Tolerance: relative 1e-9 on 101324.6 Pa; range check 1.00e5 to 1.02e5 Pa.
     - Test id: `tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
     - Command: `pytest tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
-    - Companion test: `tests/utils/test_phys.py::test_satvpw_correction_terms_match_heymsfield_form` checks how the correction terms change with temperature; the steam-point test above checks that they are zero at 373.16 K. `satvpw_Heymsfield` codes the same terms with a base of 1013.25 mb. At 273.16, 293.16 and 323.16 K the test compares the ratio of each function to its own steam-point value, to a relative 1e-12, and the factor between the 2 functions with the factor of the 2 bases, to a relative 1e-9.
+    - Companion test: `tests/utils/test_phys.py::test_satvpw_correction_terms_match_heymsfield_form` checks how the correction terms change with temperature; the steam-point test above checks that they are zero at 373.16 K. `satvpw_Heymsfield` codes the same terms with the base `10**3.0057166` = 1013.24997 mb. At 273.16, 293.16 and 323.16 K the test compares the ratio of each function to its own steam-point value, to a relative 1e-12, and the factor between the 2 functions with `10**3.0057166 / 1013.246`, the coded Heymsfield base over the Goff-Gratch base, to a relative 1e-9. Both codings use the same coefficients, so this test cannot see an error made in both.
     - Command: `pytest tests/utils/test_phys.py::test_satvpw_correction_terms_match_heymsfield_form`
 
 ## Planck radiance
