@@ -15,14 +15,16 @@ temperature for a pure steam atmosphere. The plot compares the JANUS curve with
 
 ## 1. What the example does
 
-`examples/demo_runaway_greenhouse.py` increases the surface temperature of a pure H₂O atmosphere
-from 200 K to 2800 K in 20 steps. At each step it computes the OLR with the full JANUS pipeline
+`examples/demo_runaway_greenhouse.py` sets a pure H₂O atmosphere
+to 20 surface temperatures from 200 K to 2800 K. At each temperature it computes the OLR with the full JANUS pipeline
 (moist pseudoadiabat + SOCRATES radiative transfer). The result is the classic **runaway greenhouse curve**.
-The plot compares it with 4 published curves:
+The plot compares it with 4 published curves, each digitized from a figure:
 
 - Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013] and Hamano et al. (2015)[^cite-hamano2015]:
-  all 3 are read from Fig. 12 of Hamano et al. (2015).
-- Selsis et al. (2023)[^cite-selsis2023]: read from Fig. 2 of that paper.
+  all 3 are digitized from Fig. 12a of Hamano et al. (2015).
+- Selsis et al. (2023)[^cite-selsis2023]: the fully convective curve (dash-dot line) of their Fig. 2.
+
+The JANUS run uses a surface pressure of 300 bar (`P_surf` in the config). Fig. 12 of Hamano et al. (2015) is for 260 bar, and Fig. 2 of Selsis et al. (2023) for 270 bar above the critical temperature of water.
 
 The data files are in `src/janus/data/comparison_data/`.
 
@@ -34,7 +36,7 @@ From the root of the JANUS repository:
 python examples/demo_runaway_greenhouse.py
 ```
 
-The run takes a few minutes, since each of the 20 temperature steps calls SOCRATES
+The run takes a few minutes, since each of the 20 surface temperatures calls SOCRATES
 twice. You should see progress logged to the terminal:
 
 ```
@@ -72,11 +74,13 @@ runaway greenhouse; its oceans evaporate entirely.
 the photosphere couples back to the surface, and OLR rises steeply into the
 post-runaway regime.
 
-**The JANUS curve** should sit close to the curves of Hamano et al. (2015) and Selsis et al. (2023).
-Where the OLR rises again, the curve of Hamano et al. (2015) lies apart from that of Goldblatt et al. (2013).
+**The JANUS curve** sits close to the curves of Hamano et al. (2015) and Selsis et al. (2023) on the plateau.
+At 1705.3 K the test pins the JANUS value at 279.0 W m⁻², and linear interpolation of the data files gives 278.8 W m⁻² (Hamano) and 274.3 W m⁻² (Selsis).
+Where the OLR rises again, the published curves separate: at 2200 K they give 416 W m⁻² (Hamano) and 604 W m⁻² (Selsis).
+The curve of Hamano et al. (2015) also lies apart from that of Goldblatt et al. (2013) in this part.
 Hamano et al. (2015) discuss this gap with their Fig. 12.
 They name differences in the treatment of the water vapour continuum absorption as its probable cause.
-Fig. 2 of Selsis et al. (2023) shows that the temperature profile also changes the curve.
+The curve of Selsis et al. (2023) uses fully convective temperature profiles; the other curves of their Fig. 2, which are not plotted here, use self-consistent profiles and depend on the host star.
 
 ## 4. The other example
 

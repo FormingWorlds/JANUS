@@ -22,7 +22,7 @@ This page checks the heat capacity of a gas species in JANUS. If it is wrong, th
 **Known limit.** No JANUS call passes `cp_mode`. So, by default, the model uses the constant branch. This test checks only the `T-dependent` branch. It also checks only the low-temperature coefficients of water, at 500 K.
 
 ??? info "Test details"
-    - Reference: NIST-JANAF Thermochemical Tables of Chase (1998), Shomate coefficients of water vapour (published benchmark).
+    - Reference: Shomate coefficients of water vapour from the NIST Chemistry WebBook, which gives Chase (1998) as their source; the value at 500 K from table H-064 of Chase (1998) (published benchmark).
     - Tolerance: relative 2e-3 at 500 K; range check 25 to 55 J/mol/K.
     - Test id: `tests/utils/test_cp_funcs.py::test_water_heat_capacity_matches_nist_shomate_at_500K`
     - Command: `pytest tests/utils/test_cp_funcs.py::test_water_heat_capacity_matches_nist_shomate_at_500K`
