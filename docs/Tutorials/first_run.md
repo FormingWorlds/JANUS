@@ -1,9 +1,9 @@
 # First run tutorial
 
 This tutorial runs the runaway greenhouse example that ships with JANUS. By the
-end you will have a plot of outgoing longwave radiation (OLR) versus surface
-temperature for a pure steam atmosphere, validated against four published
-datasets.
+end you will have a plot of outgoing longwave radiation (OLR) against surface
+temperature for a pure steam atmosphere. The plot compares the JANUS curve with
+4 curves from published papers.
 
 !!! info "Prerequisites"
     Complete the [installation](../How-to/installation.md) steps first. You will also need
@@ -15,13 +15,16 @@ datasets.
 
 ## 1. What the example does
 
-`examples/demo_runaway_greenhouse.py` increases the surface temperature of a
-pure H₂O atmosphere from 200 K to 2800 K in 20 steps, computing the OLR at
-each step using the full JANUS pipeline (moist pseudoadiabat + SOCRATES
-radiative transfer). The result is the classic **runaway greenhouse curve**,
-plotted against the curves of Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013]
-and Hamano et al. (2015)[^cite-hamano2015], read from Fig. 12 of Hamano et al. (2015), and against a curve read from
-Fig. 2 of Selsis et al. (2023)[^cite-selsis2023]. The data files are in `src/janus/data/comparison_data/`.
+`examples/demo_runaway_greenhouse.py` increases the surface temperature of a pure H₂O atmosphere
+from 200 K to 2800 K in 20 steps. At each step it computes the OLR with the full JANUS pipeline
+(moist pseudoadiabat + SOCRATES radiative transfer). The result is the classic **runaway greenhouse curve**.
+The plot compares it with 4 published curves:
+
+- Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013] and Hamano et al. (2015)[^cite-hamano2015]:
+  all 3 are read from Fig. 12 of Hamano et al. (2015).
+- Selsis et al. (2023)[^cite-selsis2023]: read from Fig. 2 of that paper.
+
+The data files are in `src/janus/data/comparison_data/`.
 
 ## 2. Run it
 
@@ -58,7 +61,7 @@ output/runaway_demo.png
 The plot shows OLR as a function of surface temperature.
 
 **The plateau**: OLR barely changes between ~350 K and ~1600 K, staying near
-277 W m⁻². This is the **Simpson–Nakajima radiation limit**: the photosphere
+277 W m⁻². This is the **Simpson-Nakajima radiation limit**: the photosphere
 is trapped within the saturated water vapour region, so increasing the surface
 temperature does not increase the emitting temperature. Any planet receiving
 more stellar radiation than this limit cannot radiate fast enough and enters a
@@ -69,10 +72,11 @@ runaway greenhouse; its oceans evaporate entirely.
 the photosphere couples back to the surface, and OLR rises steeply into the
 post-runaway regime.
 
-**The JANUS curve** should sit close to Hamano et al. (2015)[^cite-hamano2015] and Selsis et al. (2023)[^cite-selsis2023]. Hamano et al. (2015)[^cite-hamano2015]
-name the water vapour continuum absorption as the probable cause of the gap between their curve and that of
-Goldblatt et al. (2013)[^cite-goldblatt2013] where the OLR rises again (p. 16),
-and Fig. 2 of Selsis et al. (2023)[^cite-selsis2023] shows that the temperature profile also changes the curve.
+**The JANUS curve** should sit close to the curves of Hamano et al. (2015) and Selsis et al. (2023).
+Where the OLR rises again, the curve of Hamano et al. (2015) lies apart from that of Goldblatt et al. (2013).
+In the discussion of their Fig. 12, Hamano et al. (2015) name the water vapour continuum absorption
+as the probable cause of this gap. Fig. 2 of Selsis et al. (2023) shows that the temperature profile
+also changes the curve.
 
 ## 4. The other example
 
