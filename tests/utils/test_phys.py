@@ -159,6 +159,53 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
 
 @pytest.mark.reference_pinned
 @pytest.mark.physics_invariant
+def test_satvpw_matches_smithsonian_table_94(validation_plot):
+    """satvpw matches 2 printed values of Table 94 of the Smithsonian Meteorological Tables.
+
+    Table 94 (saturation vapour pressure over water, p. 352 of List, 6th revised
+    edition 1949, fourth reprint 1968; scan at archive.org, item
+    smithsonianmisce1141949smit) prints 6.1078 mb at 0.0 C and 73.777 mb at 40.0 C,
+    computed from Eq. 1 on p. 350. The tables set the ice point at 273.16 K, so
+    0 C is 273.16 K and 40 C is 313.16 K. The tolerance is 1 unit of the last printed
+    digit (relative 1.6e-5 at 0 C, 1.4e-5 at 40 C): the table carries its own
+    rounding, and 1 of 24 printed values from 0 to 50 C (35 C) lies 1.07 half units
+    from Eq. 1. Away from the steam point the correction terms are not zero, so this
+    test checks them against published values: a dropped c term misses by 3.5e-4 at
+    0 C, and a dropped d term or a flipped sign by more. A last-digit error in a
+    coefficient changes the value by less than the print precision and passes.
+    """
+    rows = ((0.0, 6.1078, 0.0001), (40.0, 73.777, 0.001))  # deg C, mb, 1 unit of last digit
+    resid = []
+    for t_c, e_mb, unit in rows:
+        p_code = phys.satvpw(273.16 + t_c)
+        assert p_code == pytest.approx(100.0 * e_mb, abs=100.0 * unit)
+        resid.append((273.16 + t_c, p_code / (100.0 * e_mb) - 1.0, unit / e_mb))
+
+    def figure():
+        import matplotlib.pyplot as plt
+
+        temps, rel, tol = (np.array(c) for c in zip(*resid))
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        ax.axhline(0.0, lw=0.8, alpha=0.5)
+        ax.errorbar(
+            temps,
+            0 * rel,
+            yerr=1e6 * tol,
+            fmt='s',
+            mfc='none',
+            capsize=4,
+            label='Table 94, 1 unit of the last digit',
+        )
+        ax.plot(temps, 1e6 * rel, 'o', label='code, satvpw')
+        ax.set(xlabel='T [K]', ylabel='code / table - 1 [ppm]', xlim=(260.0, 326.0))
+        ax.legend(fontsize='small', loc='upper left', bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout()
+        return fig
+
+    validation_plot(figure, 'janus_phys_satvpw_table94')
+
+
+@pytest.mark.physics_invariant
 @pytest.mark.parametrize('temp', [273.16, 293.16, 323.16])
 def test_satvpw_correction_terms_match_heymsfield_form(temp):
     """Goff-Gratch correction terms of satvpw match the Heymsfield coding below 100 C.
@@ -172,7 +219,8 @@ def test_satvpw_correction_terms_match_heymsfield_form(temp):
     constant factor between the 2 functions; it fails on a correction term that is
     not zero at the steam point, on a wrong digit in ``sr`` and on a unit or scale
     slip. Both codings use the same coefficients, so an error made in both passes;
-    only the steam-point test compares with a published value.
+    ``test_satvpw_matches_smithsonian_table_94`` checks the terms against printed
+    values instead.
     """
     ratio_code = phys.satvpw(temp) / phys.satvpw(373.16)
     ratio_heym = phys.satvpw_Heymsfield(temp) / phys.satvpw_Heymsfield(373.16)
