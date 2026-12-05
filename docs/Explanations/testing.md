@@ -101,7 +101,7 @@ The current anchors:
 
 | Source | Anchor | Test |
 |---|---|---|
-| [`utils/phys.py`](../Validation/phys.md) | `satvps(T0) = e0` Clausius-Clapeyron identity; Smithsonian `satvpw` steam point at 1 atm; CODATA fundamental-constant self-consistency; molar masses cross-checked against the gas objects | `tests/utils/test_phys.py::test_satvps_returns_reference_pressure_at_reference_temperature`, `::test_satvpw_matches_one_atm_at_steam_point`, `::test_planck_radiance_positive_and_increases_with_temperature`, `::test_fundamental_constants_are_codata_self_consistent`, `::test_molar_masses_agree_between_lookup_table_and_gas_objects` |
+| [`utils/phys.py`](../Validation/phys.md) | `satvps(T0) = e0` Clausius-Clapeyron identity; Goff-Gratch `satvpw` steam point at 1 atm and its values at 0 and 40 °C against Smithsonian Table 94; Planck closed-form radiance 6.193e-13 W m-2 sr-1 Hz-1 at 5e13 Hz and 300 K; CODATA fundamental-constant self-consistency; molar masses cross-checked against the gas objects | `tests/utils/test_phys.py::test_satvps_returns_reference_pressure_at_reference_temperature`, `::test_satvpw_matches_one_atm_at_steam_point`, `::test_satvpw_matches_smithsonian_table_94`, `::test_planck_radiance_positive_and_increases_with_temperature`, `::test_fundamental_constants_are_codata_self_consistent`, `::test_molar_masses_agree_between_lookup_table_and_gas_objects` |
 | [`utils/height.py`](../Validation/height.md) | Earth inverse-square gravity; isothermal scale-height integral | `tests/utils/test_height.py::test_surface_gravity_matches_earth_inverse_square`, `::test_integrate_heights_recovers_isothermal_scale_height` |
 | [`utils/cp_funcs.py`](../Validation/cp_funcs.md) | NIST-JANAF Shomate water-vapour heat capacity at 500 K | `tests/utils/test_cp_funcs.py::test_water_heat_capacity_matches_nist_shomate_at_500K` |
 | [`modules/spectral_planck_surface.py`](../Validation/spectral_planck_surface.md) | grey Stefan-Boltzmann surface limit | `tests/modules/test_spectral_planck_surface.py::test_band_integrated_surface_flux_matches_stefan_boltzmann` |
@@ -211,7 +211,7 @@ A one-time ratchet down to the 90 % ceiling is allowed; any drop below 90 % is b
 
 ## PR validation pipeline
 
-`.github/workflows/tests.yaml` runs on every PR over `ubuntu-latest` and Python 3.12.
+`.github/workflows/tests.yaml` runs on every push to `main`, on every PR to `main` and on manual dispatch, on `ubuntu-latest` with Python 3.11, 3.12 and 3.13. It runs the unit and smoke tiers; `nightly.yml` runs the other tiers.
 The step sequence:
 
 1. **Build SOCRATES**: checkout and compile the Fortran radiative-transfer dependency (cached across runs).

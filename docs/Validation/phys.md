@@ -2,7 +2,13 @@
 
 ## What this page checks
 
-This page checks the thermodynamic relations of `janus.utils.phys`: the saturation vapour pressure of a gas and the Planck function. The saturation vapour pressure is the partial pressure at which a gas is in equilibrium with its condensate. Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance. If `satvps` is wrong, the condensation curves of the moist adiabats in `GeneralAdiabat` are wrong. Each case below says why the check exists, what it tests, how we know the right answer and why it matters. A box "Test details" ends each case.
+This page checks 3 relations in `janus.utils.phys`:
+
+- `satvps`, the saturation vapour pressure of a condensing gas, from the Clausius-Clapeyron relation;
+- `satvpw`, the saturation vapour pressure over liquid water, from the Goff-Gratch formula;
+- `B`, the Planck function.
+
+The saturation vapour pressure is the partial pressure at which a gas is in equilibrium with its condensate. Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance. If `satvps` is wrong, the condensation curves of the moist adiabats in `GeneralAdiabat` are wrong. No JANUS module outside `phys.py` calls `satvpw` or `B`, so their checks protect them for direct use. Each case below says why the check exists, what it tests, how we know the right answer and why it matters. A box "Test details" ends each case.
 
 ## Clausius-Clapeyron saturation pressure
 
@@ -27,24 +33,64 @@ This page checks the thermodynamic relations of `janus.utils.phys`: the saturati
 
 ## Saturation pressure of liquid water at the steam point
 
-**Why this check exists.** `satvpw` computes in dyn/cm$^2$ and multiplies by 0.1 to return Pa. A missing conversion gives a pressure 10 times too large.
+**Why this check exists.** `satvpw` computes in dyn/cm$^2$ and multiplies by 0.1 to return Pa. A missing conversion gives a pressure 10 times too large. A bracket in the wrong place in the last correction term (formula below) moves the value by about 0.19 %.
 
-**What it tests.** `satvpw(T)` is the Smithsonian empirical formula for liquid water. At the steam point, 373.16 K, it returns 101514.5 Pa, 0.19 % above one standard atmosphere. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.015e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
+**What it tests.** `satvpw(T)` is the Goff-Gratch formula for liquid water, as printed in the Smithsonian Meteorological Tables:
 
-**How we know the right answer.** The Smithsonian Meteorological Tables[^cite-smithsonian] give the formula, and at the steam point water boils at about one standard atmosphere. The exact value of 101514.5 Pa is a regression value of the formula; the independent anchor is the range check around one atmosphere.
+$$\log_{10} e = a + b + c + d + \log_{10} e_{ws},$$
+
+$$a = -7.90298\left(\frac{T_s}{T} - 1\right), \quad b = 5.02808 \log_{10}\frac{T_s}{T},$$
+
+$$c = -1.3816\times10^{-7}\left(10^{11.344\,(1 - T/T_s)} - 1\right), \quad d = 8.1328\times10^{-3}\left(10^{-3.49149\,(T_s/T - 1)} - 1\right).$$
+
+Here $e$ is the saturation pressure in millibar (mb, 1 mb = 100 Pa), $T$ the temperature in K, $T_s$ = 373.16 K the steam point, $e_{ws}$ = 1013.246 mb the base value and $x$ the exponent of 10 in $c$ and $d$. At $T = T_s$ the terms $a$, $b$, $c$ and $d$ are all zero, so the formula returns $e = e_{ws}$ = 1013.246 mb, which the tables give as one standard atmosphere. The code holds $e_{ws}$ as 1013246 dyn/cm$^2$ (1 mb = 1000 dyn/cm$^2$) and multiplies by 0.1 to return 101324.6 Pa. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.013e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
+
+**How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere, 0.4 Pa (4 ppm) below the present standard atmosphere of 101325 Pa. The test asserts this published value; the range check around one atmosphere is a second guard.
 
 **Why it matters.** `satvpg` blends the liquid-water and ice formulae (`satvpw`, `satvpi`) between -20 and 0 °C. No other JANUS module calls these 3 functions, so this check protects them for direct use.
 
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw.svg#only-light){ width="80%" }
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The line is `satvpw` from 355 to 390 K and gives context. The test asserts the code value at 373.16 K (circle) against 101514.5 Pa (square, with its error bar of relative 1e-4, too small to see). The 2 triangles are the values 10 K below and above, which must bracket the circle. A pass means that the circle sits in the square and lies between the triangles.
+**How to read the plot.** The line is `satvpw` from 355 to 390 K and gives context. The test asserts the code value at 373.16 K (circle) against 101324.6 Pa (square, with its error bar of relative 1e-9, too small to see). The 2 triangles are the values 10 K below and above; the lower one must lie below the circle and the upper one above it. A pass means that the circle sits in the square and lies between the triangles.
 
 ??? info "Test details"
-    - Reference: Smithsonian Meteorological Tables[^cite-smithsonian] (published benchmark).
-    - Tolerance: relative 1e-4 on 101514.5 Pa; range check 1.00e5 to 1.02e5 Pa.
+    - Reference: Smithsonian Meteorological Tables, List (1968), Eq. 1 on p. 350 (published benchmark).
+    - Tolerance: relative 1e-9 on 101324.6 Pa; range check 1.00e5 to 1.02e5 Pa.
     - Test id: `tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
     - Command: `pytest tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
+
+## Saturation pressure of liquid water at 0 and 40 °C
+
+**Why this check exists.** The 4 terms $a$ to $d$ of the Goff-Gratch formula are zero at the steam point, so a dropped correction term $c$ or $d$, or a flipped sign in it, does not change the value there and the steam-point check cannot see it. Such a fault changes the pressure below 100 °C by up to a few percent.
+
+**What it tests.** The test compares `satvpw` with 2 values of Table 94 of the Smithsonian Meteorological Tables, the saturation vapour pressure over water: 6.1078 mb at 0 °C and 73.777 mb at 40 °C (p. 352). The tables set the ice point (0 °C) at 273.16 K, so the test evaluates `satvpw` at 273.16 K and 313.16 K. The code gives 6.107798 mb and 73.777418 mb.
+
+**How we know the right answer.** List (1968)[^cite-list1968] computes the values of Table 94 for each half degree from Eq. 1 on p. 350, except a few values above 100 °C. The values between the half degrees are interpolated; 0 and 40 °C are half-degree values, so they come from Eq. 1 directly. These printed values are independent of the code.
+
+A printed value is rounded, so it can differ from Eq. 1 by up to half a unit of its last digit. A comparison of 24 printed values (0 °C and 28 to 50 °C) with Eq. 1 finds one, at 35 °C, that lies 1.07 half units away, more than rounding alone gives. The test therefore allows 1 unit of the last digit, not half a unit: 1e-4 mb at 0 °C and 1e-3 mb at 40 °C, a relative 1.6e-5 and 1.4e-5. A wrong term misses the 0 °C value by much more:
+
+- dropped $c$ term: relative 3.5e-4;
+- $c$ with the wrong sign: 7.0e-4;
+- dropped $d$ term: 1.8e-2;
+- $d$ with the wrong sign: 3.6e-2;
+- a bracket in the wrong place in $c$ and $d$, $10^{x-1}$ in place of $10^{x} - 1$: 1.8e-2.
+
+**Known limit.** A last-digit error in a coefficient changes the values by less than the tolerance, so the assertions of this test cannot detect it. The companion test `test_satvpw_correction_terms_match_heymsfield_form` (see "Test details") detects such an error when it is made in only 1 of the 2 codings.
+
+**Why it matters.** Below 100 °C the terms $c$ and $d$ are not zero, so a fault in them changes the value of `satvpw`. `satvpg` uses `satvpw` above 0 °C and blends it with `satvpi` from -20 to 0 °C.
+
+![Relative difference between satvpw and Table 94 at 273.16 and 313.16 K, with the tolerance of 1 unit of the last printed digit](../assets/validation/janus_phys_satvpw_table94.svg#only-light){ width="80%" }
+![Relative difference between satvpw and Table 94 at 273.16 and 313.16 K, with the tolerance of 1 unit of the last printed digit](../assets/validation/janus_phys_satvpw_table94_dark.svg#only-dark){ width="80%" }
+
+**How to read the plot.** The vertical axis is the relative difference code / table - 1, in parts per million (ppm). The squares mark the 2 table values on the zero line. Their error bars show the tolerance of 1 unit of the last printed digit, about ±16 ppm at 273.16 K and ±14 ppm at 313.16 K. The circles are the code values, -0.4 ppm at 273.16 K and +5.7 ppm at 313.16 K. A pass means that each circle lies inside its error bar.
+
+??? info "Test details"
+    - Reference: Smithsonian Meteorological Tables, List (1968), Table 94, p. 352 (published benchmark).
+    - Tolerance: 1e-4 mb at 0 °C and 1e-3 mb at 40 °C (1 unit of the last printed digit); companion test: relative 1e-12 on the ratios to the steam-point values and 1e-9 on the factor between the 2 functions.
+    - Test id: `tests/utils/test_phys.py::test_satvpw_matches_smithsonian_table_94`
+    - Command: `pytest tests/utils/test_phys.py::test_satvpw_matches_smithsonian_table_94`
+    - Companion test: `test_satvpw_correction_terms_match_heymsfield_form` compares `satvpw` with `satvpw_Heymsfield`, a second coding of the same terms with a base of 1013.24997 mb, at 273.16, 293.16 and 323.16 K. It catches an error in 1 of the 2 codings, not an error in both.
 
 ## Planck radiance
 
@@ -70,9 +116,9 @@ This page checks the thermodynamic relations of `janus.utils.phys`: the saturati
 
 ## Related code
 
-- `src/janus/utils/phys.py`: `satvps`, `satvpw`, `satvpi`, and the Planck function `B(nu, T)`; the physical constants `R_gas` and `molar_mass` that the height integrator imports.
+- `src/janus/utils/phys.py`: `satvps`, `satvpw`, `satvpw_Heymsfield`, `satvpi`, and the Planck function `B(nu, T)`; the physical constants `R_gas` and `molar_mass` that the height integrator imports.
 - `tests/utils/test_height.py` uses `phys.R_gas` and `phys.molar_mass` in the isothermal scale-height check.
 
 ## References
 
-[^cite-smithsonian]: R. J. List, *Smithsonian Meteorological Tables*, 6th revised edition, Smithsonian Institution Press, 1951. The liquid-water (`satvpw`) and ice (`satvpi`) saturation formulae in `phys.py` follow the Smithsonian fits.
+[^cite-list1968]: R. J. List, *Smithsonian Meteorological Tables*, 6th revised edition, Smithsonian Miscellaneous Collections, 114, Smithsonian Institution Press, 1949, fourth reprint 1968 (scan: <https://archive.org/details/smithsonianmisce1141949smit>). The liquid-water (`satvpw`) and ice (`satvpi`) saturation formulae in `phys.py` follow the Goff-Gratch formulae, Eqs. (1) and (2) on p. 350; Table 94 on pp. 351 to 353 gives the pressure over water.

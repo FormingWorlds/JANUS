@@ -503,17 +503,16 @@ def satvpi(T):
 #Saturation vapor pressure over liquid water (Smithsonian formula)
 #    Input: Kelvin. Output: Pascal
 def satvpw(T):
-   #  compute es over liquid water between -20c and freezing.
-   #  see smithsonian meteorological tables page 350.
-   #
+   #  Goff-Gratch es over liquid water, valid 0 to 100 C (extrapolated to -50 C).
+   #  see smithsonian meteorological tables page 350, Eq. 1.
    #  Original source: GFDL climate model, circa 1995
    esbasw = 1013246.0
    tbasw =     373.16
    #
    aa  = -7.90298*(tbasw/T-1)
    b   =  5.02808*math.log10(tbasw/T)
-   c   = -1.3816e-07*(  10.**( ((1-T/tbasw)*11.344)-1 )  )
-   d   =  8.1328e-03*(  10.**( ((tbasw/T-1)*(-3.49149))-1)  )
+   c   = -1.3816e-07*(10.**((1-T/tbasw)*11.344) - 1)
+   d   =  8.1328e-03*(10.**((tbasw/T-1)*(-3.49149)) - 1)
    e   = math.log10(esbasw)
    esh2O  = 10.**(aa+b+c+d+e)
    return .1*esh2O  #Convert to Pascals
