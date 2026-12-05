@@ -505,7 +505,6 @@ def satvpi(T):
 def satvpw(T):
    #  Goff-Gratch es over liquid water, valid 0 to 100 C (extrapolated to -50 C).
    #  see smithsonian meteorological tables page 350, Eq. 1.
-   #
    #  Original source: GFDL climate model, circa 1995
    esbasw = 1013246.0
    tbasw =     373.16
