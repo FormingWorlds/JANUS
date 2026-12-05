@@ -108,8 +108,9 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
 
     ``satvpw`` is the Goff-Gratch formula over liquid water as printed in the
     Smithsonian Meteorological Tables (List, Eq. 1 on p. 350). Every correction
-    term vanishes at the steam point, so the formula returns its base value,
-    1 standard atmosphere = 1013.246 mb = 101324.6 Pa. The curve must rise
+    term vanishes at the steam point, so the formula returns its base value
+    e_ws = 1013.246 mb = 101324.6 Pa, which the tables give as 1 standard
+    atmosphere. The curve must rise
     monotonically with temperature (Clausius-Clapeyron).
     """
     T_steam, p_ref, p_rtol, dT = 373.16, 101324.6, 1e-9, 10.0
@@ -138,7 +139,7 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
             fmt='s',
             mfc='none',
             capsize=4,
-            label='101324.6 Pa (1 atm)',
+            label='101324.6 Pa (base value)',
         )
         ax.plot([T_steam], [p_boil], 'o', label='code at 373.16 K')
         ax.plot(
@@ -157,20 +158,22 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
 
 @pytest.mark.reference_pinned
 @pytest.mark.physics_invariant
-def test_satvpw_matches_heymsfield_form_at_triple_point():
-    """Goff-Gratch liquid-water curve agrees with the Heymsfield form at 273.16 K.
+@pytest.mark.parametrize('temp', [273.16, 293.16, 323.16])
+def test_satvpw_correction_terms_match_heymsfield_form(temp):
+    """Goff-Gratch correction terms of satvpw match the Heymsfield coding below 100 C.
 
     Away from the steam point the correction terms of Eq. 1 are non-zero, so this
-    case tests their form: each is (10**x - 1). ``satvpw_Heymsfield`` codes the
-    same equation independently; the 2 differ only by the rounding of the
-    log10 of the base pressure (relative 3.9e-6). Both give about 610.8 Pa.
+    case tests them. ``satvpw_Heymsfield`` codes the same terms with a base of
+    1013.25 mb instead of 1013.246 mb, so the 2 functions differ by a constant
+    factor (relative 3.9e-6). The ratio to the steam-point value removes that
+    factor, and the ratios agree to round-off (about 1e-15); a wrong digit in a
+    coefficient or exponent changes them by 3e-9 or more.
     """
-    T_triple = 273.16
-    p_code = phys.satvpw(T_triple)
-    p_heym = phys.satvpw_Heymsfield(T_triple)
-    assert p_code == pytest.approx(p_heym, rel=1e-5)
-    # Scale guard around the triple-point pressure (a 10x or Pa/hPa slip fails).
-    assert 600.0 < p_code < 620.0
+    ratio_code = phys.satvpw(temp) / phys.satvpw(373.16)
+    ratio_heym = phys.satvpw_Heymsfield(temp) / phys.satvpw_Heymsfield(373.16)
+    assert ratio_code == pytest.approx(ratio_heym, rel=1e-12)
+    # Scale guard at 273.16 K: about 610.8 Pa (a 10x or Pa/hPa slip fails).
+    assert 600.0 < phys.satvpw(273.16) < 620.0
 
 
 @pytest.mark.physics_invariant
@@ -182,7 +185,8 @@ def test_ice_saturation_below_liquid_and_both_positive():
     this difference drives the Wegener-Bergeron-Findeisen process. Both must
     remain strictly positive.
     """
-    temp = 253.16  # -20 C, the lower validity edge of the liquid formula
+    # -20 C: lower edge of the satvpg blend, inside the extrapolated range of Eq. 1.
+    temp = 253.16
     p_ice = phys.satvpi(temp)
     p_liq = phys.satvpw(temp)
     assert p_ice > 0.0
@@ -405,12 +409,11 @@ def test_planck_temperature_derivative_positive_and_matches_finite_difference():
 @pytest.mark.reference_pinned
 @pytest.mark.physics_invariant
 def test_heymsfield_saturation_matches_one_atm_and_rises_with_temperature():
-    """The Heymsfield water-saturation fit gives ~1 atm at the steam point.
+    """The Heymsfield water-saturation coding gives 1 atm at the steam point.
 
-    ``satvpw_Heymsfield`` is an alternate saturation-vapour-pressure formula over
-    liquid water. At the 373.16 K steam point it returns 1.0132e5 Pa, one standard
-    atmosphere to four figures, and it must track the Smithsonian ``satvpw`` curve
-    to better than one percent across the liquid range. The curve rises
+    ``satvpw_Heymsfield`` codes the Goff-Gratch liquid-water terms with a base of
+    1013.25 mb. At the 373.16 K steam point it returns 101325 Pa, and it differs
+    from ``satvpw`` (base 1013.246 mb) by a constant relative 3.9e-6. The curve rises
     monotonically with temperature (Clausius-Clapeyron), and stays strictly
     positive; the sub-triple-point limit input is the physical edge.
     """
@@ -418,9 +421,8 @@ def test_heymsfield_saturation_matches_one_atm_and_rises_with_temperature():
     # Published anchor: saturation over liquid water at the steam point is one
     # standard atmosphere (101325 Pa); pins the absolute scale.
     assert p_boil == pytest.approx(101325.0, rel=1e-3)
-    # Cross-check against the Smithsonian formula: the two water fits agree to
-    # better than 1 percent, a genuine cross-implementation constraint.
-    assert p_boil == pytest.approx(phys.satvpw(373.16), rel=1e-2)
+    # Cross-check against satvpw: the 2 bases differ by a relative 3.9e-6.
+    assert p_boil == pytest.approx(phys.satvpw(373.16), rel=1e-5)
     # Scale guard: within 0.5 percent of one atmosphere, ruling out a Pa/hPa slip
     # (would give ~1013) or the un-converted dyn/cm^2 value (~1.01e6).
     assert 1.00e5 < p_boil < 1.02e5

@@ -77,11 +77,11 @@ Canonical pattern:
 def test_satvpw_at_steam_point_matches_one_atmosphere():
     """Pin satvpw at the 373.16 K steam point against the 1 atm reference."""
     val = phys.satvpw(373.16)
-    expected = 101514.5  # Pa; Smithsonian liquid-water curve, 0.19% above 1 atm
-    assert val == pytest.approx(expected, rel=1e-4)
+    expected = 101324.6  # Pa; base value of Goff-Gratch Eq. 1 (List, p. 350) at the steam point
+    assert val == pytest.approx(expected, rel=1e-9)
     # Unit / scale guard: the Smithsonian formula computes in dyn/cm^2 and the
     # source multiplies by 0.1 to reach Pa. A forgotten conversion leaves the
-    # value near 1.015e6 (ten times too large); pin the magnitude.
+    # value near 1.013e6 (ten times too large); pin the magnitude.
     assert 9.0e4 < val < 1.2e5
     # Sign / positivity guard: a saturation vapour pressure is strictly positive.
     assert val > 0
@@ -145,7 +145,7 @@ plotting-only modules under utils/ and modules/ that solely render figures
    - Dry-adiabat temperature increasing with pressure at fixed `ts`, `ps`.
    - Integrated height monotone increasing upward through the column.
    - Planck `B(nu, T)` increasing with `T` at fixed `nu`.
-4. **Pinned numeric value with a discrimination guard**: see Section 2. Acceptable as the sole invariant when a closed-form result or published table value is the contract (`satvps(T0) = e0`; `satvpw(373.16) ~= 101514.5 Pa`; the runaway-greenhouse OLR references).
+4. **Pinned numeric value with a discrimination guard**: see Section 2. Acceptable as the sole invariant when a closed-form result or published table value is the contract (`satvps(T0) = e0`; `satvpw(373.16) = 101324.6 Pa`; the runaway-greenhouse OLR references).
 
 Property-based assertions (monotonicity, conservation, symmetry, boundedness) are preferred over point-value pins when both are possible. They hold for any valid input and so catch bugs across the entire input space.
 
