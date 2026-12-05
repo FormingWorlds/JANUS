@@ -6,8 +6,9 @@ exercises:
 
 * The simplified Clausius-Clapeyron law ``satvps`` and its exact
   reference-pressure identity ``satvps(T0, T0, e0, ...) == e0``.
-* The Smithsonian liquid-water saturation curve ``satvpw`` against the
-  ~1 atm steam-point anchor, and the ice curve ``satvpi``.
+* The Goff-Gratch liquid-water saturation curve ``satvpw`` against its
+  steam-point base value and against the Heymsfield coding of the same
+  terms, and the ice curve ``satvpi``.
 * Positivity of saturation pressures and monotonic increase with
   temperature (the Clausius-Clapeyron sign).
 * Planck spectral radiance ``B``: the closed-form value at a pinned
@@ -117,7 +118,7 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
     p_boil = phys.satvpw(T_steam)
     # Published anchor: the base value of Eq. 1 at the steam point.
     assert p_boil == pytest.approx(p_ref, rel=p_rtol)
-    # Reference-scale guard: within ~0.5% of one standard atmosphere, ruling
+    # Reference-scale guard: -1.3% to +0.7% of one standard atmosphere, ruling
     # out a Pa/hPa unit slip (would give ~1013 or ~1.01e7) or a 10x error.
     assert 1.00e5 < p_boil < 1.02e5
     # Clausius-Clapeyron monotonicity: warmer water has higher saturation
@@ -162,18 +163,22 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
 def test_satvpw_correction_terms_match_heymsfield_form(temp):
     """Goff-Gratch correction terms of satvpw match the Heymsfield coding below 100 C.
 
-    Away from the steam point the correction terms of Eq. 1 are non-zero, so this
-    case tests them. ``satvpw_Heymsfield`` codes the same terms with a base of
-    1013.25 mb instead of 1013.246 mb, so the 2 functions differ by a constant
-    factor (relative 3.9e-6). The ratio to the steam-point value removes that
-    factor, and the ratios agree to round-off (about 1e-15); a wrong digit in a
-    coefficient or exponent changes them by 3e-9 or more.
+    ``satvpw_Heymsfield`` codes the same terms with a base of 1013.25 mb
+    (``sr = 3.0057166``) instead of 1013.246 mb. The ratio of each function to its
+    own steam-point value removes the base, so the first assertion checks how the
+    correction terms change with temperature: the ratios agree to round-off (about
+    1e-15), and a last-digit error in any coefficient or exponent changes them by
+    7e-10 or more. The second assertion checks the base factor between the 2
+    functions at each temperature; it fails on a correction term that is not zero
+    at the steam point, on a wrong digit in ``sr`` and on a unit or scale slip.
     """
     ratio_code = phys.satvpw(temp) / phys.satvpw(373.16)
     ratio_heym = phys.satvpw_Heymsfield(temp) / phys.satvpw_Heymsfield(373.16)
     assert ratio_code == pytest.approx(ratio_heym, rel=1e-12)
-    # Scale guard at 273.16 K: about 610.8 Pa (a 10x or Pa/hPa slip fails).
-    assert 600.0 < phys.satvpw(273.16) < 620.0
+    base_factor = 10**3.0057166 / 1013.246  # 1013.25 mb over 1013.246 mb
+    assert phys.satvpw_Heymsfield(temp) / phys.satvpw(temp) == pytest.approx(
+        base_factor, rel=1e-9
+    )
 
 
 @pytest.mark.physics_invariant
@@ -412,8 +417,9 @@ def test_heymsfield_saturation_matches_one_atm_and_rises_with_temperature():
     """The Heymsfield water-saturation coding gives 1 atm at the steam point.
 
     ``satvpw_Heymsfield`` codes the Goff-Gratch liquid-water terms with a base of
-    1013.25 mb. At the 373.16 K steam point it returns 101325 Pa, and it differs
-    from ``satvpw`` (base 1013.246 mb) by a constant relative 3.9e-6. The curve rises
+    1013.25 mb. At the 373.16 K steam point it returns 101325 Pa to 6 figures, and
+    it differs from ``satvpw`` (base 1013.246 mb) by a constant relative 3.9e-6;
+    ``test_satvpw_correction_terms_match_heymsfield_form`` pins that factor. The curve rises
     monotonically with temperature (Clausius-Clapeyron), and stays strictly
     positive; the sub-triple-point limit input is the physical edge.
     """
@@ -423,7 +429,7 @@ def test_heymsfield_saturation_matches_one_atm_and_rises_with_temperature():
     assert p_boil == pytest.approx(101325.0, rel=1e-3)
     # Cross-check against satvpw: the 2 bases differ by a relative 3.9e-6.
     assert p_boil == pytest.approx(phys.satvpw(373.16), rel=1e-5)
-    # Scale guard: within 0.5 percent of one atmosphere, ruling out a Pa/hPa slip
+    # Scale guard: -1.3% to +0.7% of one atmosphere, ruling out a Pa/hPa slip
     # (would give ~1013) or the un-converted dyn/cm^2 value (~1.01e6).
     assert 1.00e5 < p_boil < 1.02e5
     assert p_boil > 0.0
