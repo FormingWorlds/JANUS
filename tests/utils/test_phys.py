@@ -7,8 +7,9 @@ exercises:
 * The simplified Clausius-Clapeyron law ``satvps`` and its exact
   reference-pressure identity ``satvps(T0, T0, e0, ...) == e0``.
 * The Goff-Gratch liquid-water saturation curve ``satvpw`` against its
-  steam-point base value and against the Heymsfield coding of the same
-  terms, and the ice curve ``satvpi``.
+  steam-point base value, against 2 printed values of Smithsonian Table 94
+  and against the Heymsfield coding of the same terms, and the ice curve
+  ``satvpi``.
 * Positivity of saturation pressures and monotonic increase with
   temperature (the Clausius-Clapeyron sign).
 * Planck spectral radiance ``B``: the closed-form value at a pinned
