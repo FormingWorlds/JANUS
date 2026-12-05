@@ -104,17 +104,17 @@ def test_satvps_returns_reference_pressure_at_reference_temperature(validation_p
 @pytest.mark.reference_pinned
 @pytest.mark.physics_invariant
 def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
-    """Smithsonian liquid-water curve gives ~1 atm at the 373.16 K steam point.
+    """Goff-Gratch liquid-water curve gives 1 atm at the 373.16 K steam point.
 
-    ``satvpw`` is the Smithsonian saturation-vapour-pressure formula over
-    liquid water. At the steam-point temperature 373.16 K it returns
-    1.0151e5 Pa, 0.19% above one standard atmosphere (101325 Pa), consistent
-    with the Smithsonian fit; this ~1 atm scale is the physical anchor. The
-    curve must rise monotonically with temperature (Clausius-Clapeyron).
+    ``satvpw`` is the Goff-Gratch formula over liquid water as printed in the
+    Smithsonian Meteorological Tables (List, Eq. 1 on p. 350). Every correction
+    term vanishes at the steam point, so the formula returns its base value,
+    1 standard atmosphere = 1013.246 mb = 101324.6 Pa. The curve must rise
+    monotonically with temperature (Clausius-Clapeyron).
     """
-    T_steam, p_ref, p_rtol, dT = 373.16, 101514.5, 1e-4, 10.0
+    T_steam, p_ref, p_rtol, dT = 373.16, 101324.6, 1e-9, 10.0
     p_boil = phys.satvpw(T_steam)
-    # Smithsonian fit at the steam point; pins the regression value.
+    # Published anchor: the base value of Eq. 1 at the steam point.
     assert p_boil == pytest.approx(p_ref, rel=p_rtol)
     # Reference-scale guard: within ~0.5% of one standard atmosphere, ruling
     # out a Pa/hPa unit slip (would give ~1013 or ~1.01e7) or a 10x error.
@@ -138,7 +138,7 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
             fmt='s',
             mfc='none',
             capsize=4,
-            label='101514.5 Pa',
+            label='101324.6 Pa (1 atm)',
         )
         ax.plot([T_steam], [p_boil], 'o', label='code at 373.16 K')
         ax.plot(
@@ -153,6 +153,24 @@ def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
         return fig
 
     validation_plot(figure, 'janus_phys_satvpw')
+
+
+@pytest.mark.reference_pinned
+@pytest.mark.physics_invariant
+def test_satvpw_matches_heymsfield_form_at_triple_point():
+    """Goff-Gratch liquid-water curve agrees with the Heymsfield form at 273.16 K.
+
+    Away from the steam point the correction terms of Eq. 1 are non-zero, so this
+    case tests their form: each is (10**x - 1). ``satvpw_Heymsfield`` codes the
+    same equation independently; the 2 differ only by the rounding of the
+    log10 of the base pressure (relative 3.9e-6). Both give about 610.8 Pa.
+    """
+    T_triple = 273.16
+    p_code = phys.satvpw(T_triple)
+    p_heym = phys.satvpw_Heymsfield(T_triple)
+    assert p_code == pytest.approx(p_heym, rel=1e-5)
+    # Scale guard around the triple-point pressure (a 10x or Pa/hPa slip fails).
+    assert 600.0 < p_code < 620.0
 
 
 @pytest.mark.physics_invariant
