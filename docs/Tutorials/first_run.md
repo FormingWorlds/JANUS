@@ -19,8 +19,9 @@ datasets.
 pure H₂O atmosphere from 200 K to 2800 K in 20 steps, computing the OLR at
 each step using the full JANUS pipeline (moist pseudoadiabat + SOCRATES
 radiative transfer). The result is the classic **runaway greenhouse curve**,
-plotted against reference data from Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013],
-Hamano et al. (2015)[^cite-hamano2015], and Selsis et al. (2023)[^cite-selsis2023].
+plotted against the curves of Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013]
+and Hamano et al. (2015)[^cite-hamano2015], read from Fig. 12 of Hamano et al. (2015), and against a curve read from
+Fig. 2 of Selsis et al. (2023)[^cite-selsis2023]. The data files are in `src/janus/data/comparison_data/`.
 
 ## 2. Run it
 
@@ -68,9 +69,10 @@ runaway greenhouse; its oceans evaporate entirely.
 the photosphere couples back to the surface, and OLR rises steeply into the
 post-runaway regime.
 
-**The JANUS curve** should sit close to Hamano et al. (2015)[^cite-hamano2015] and Selsis et al. (2023)[^cite-selsis2023]. Small
-differences between models come from different spectral line databases and
-lapse rate assumptions.
+**The JANUS curve** should sit close to Hamano et al. (2015)[^cite-hamano2015] and Selsis et al. (2023)[^cite-selsis2023]. Hamano et al. (2015)[^cite-hamano2015]
+name the water vapour continuum absorption as the probable cause of the gap between their curve and that of
+Goldblatt et al. (2013)[^cite-goldblatt2013] where the OLR rises again (p. 16),
+and Fig. 2 of Selsis et al. (2023)[^cite-selsis2023] shows that the temperature profile also changes the curve.
 
 ## 4. The other example
 
