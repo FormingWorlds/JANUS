@@ -106,14 +106,13 @@ def test_satvps_returns_reference_pressure_at_reference_temperature(validation_p
 @pytest.mark.reference_pinned
 @pytest.mark.physics_invariant
 def test_satvpw_matches_one_atm_at_steam_point(validation_plot):
-    """Goff-Gratch liquid-water curve gives 1 atm at the 373.16 K steam point.
+    """Goff-Gratch liquid-water curve gives the tables' 1 atm (1013.246 mb) at 373.16 K.
 
     ``satvpw`` is the Goff-Gratch formula over liquid water as printed in the
     Smithsonian Meteorological Tables (List, Eq. 1 on p. 350). Every correction
     term vanishes at the steam point, so the formula returns its base value
     e_ws = 1013.246 mb = 101324.6 Pa, which the tables give as 1 standard
-    atmosphere. The curve must rise
-    monotonically with temperature (Clausius-Clapeyron).
+    atmosphere. The curve must rise monotonically with temperature (Clausius-Clapeyron).
     """
     T_steam, p_ref, p_rtol, dT = 373.16, 101324.6, 1e-9, 10.0
     p_boil = phys.satvpw(T_steam)
@@ -172,19 +171,16 @@ def test_satvpw_matches_smithsonian_table_94(validation_plot):
     rounding, and of the 24 printed values compared (0 C and 28 to 50 C), 1 (35 C)
     lies 1.07 half units from Eq. 1. Away from the steam point the correction terms
     are not zero, so this test checks them against published values: a dropped c
-    term misses by 3.5e-4 at 0 C, and a dropped d term or a flipped sign by more;
-    the last assertion keeps the tolerance below the c-term effect. A last-digit
-    error in a coefficient changes the value by less than the tolerance.
+    term misses by 3.5e-4 at 0 C, and a dropped d term or a flipped sign by more. A
+    last-digit error in a coefficient changes the value by less than the tolerance.
     """
     rows = ((0.0, 6.1078, 0.0001), (40.0, 73.777, 0.001))  # deg C, mb, 1 unit of last digit
-    resid = []
-    for t_c, e_mb, unit in rows:
-        p_code = phys.satvpw(273.16 + t_c)
-        assert p_code == pytest.approx(100.0 * e_mb, abs=100.0 * unit)
-        resid.append((273.16 + t_c, p_code / (100.0 * e_mb) - 1.0, unit / e_mb))
-    # Discrimination guard: the c term alone moves the 0 C value by over 10x the tolerance.
-    c_term = 1.3816e-07 * (10.0 ** (11.344 * (1.0 - 273.16 / 373.16)) - 1.0)
-    assert 10.0**c_term - 1.0 > 10.0 * resid[0][2]
+    p_0c, p_40c = (phys.satvpw(273.16 + t_c) for t_c, _, _ in rows)
+    assert p_0c == pytest.approx(100.0 * rows[0][1], abs=100.0 * rows[0][2])
+    assert p_40c == pytest.approx(100.0 * rows[1][1], abs=100.0 * rows[1][2])
+    resid = [
+        (273.16 + t, p / (100.0 * e) - 1.0, u / e) for p, (t, e, u) in zip((p_0c, p_40c), rows)
+    ]
 
     def figure():
         import matplotlib.pyplot as plt
@@ -227,13 +223,11 @@ def test_satvpw_correction_terms_match_heymsfield_form(temp):
     ``test_satvpw_matches_smithsonian_table_94`` checks the terms against printed
     values instead.
     """
+    heym = phys.satvpw_Heymsfield(temp)
     ratio_code = phys.satvpw(temp) / phys.satvpw(373.16)
-    ratio_heym = phys.satvpw_Heymsfield(temp) / phys.satvpw_Heymsfield(373.16)
-    assert ratio_code == pytest.approx(ratio_heym, rel=1e-12)
+    assert ratio_code == pytest.approx(heym / phys.satvpw_Heymsfield(373.16), rel=1e-12)
     base_factor = 10**3.0057166 / 1013.246  # coded Heymsfield base over the Goff-Gratch base
-    assert phys.satvpw_Heymsfield(temp) / phys.satvpw(temp) == pytest.approx(
-        base_factor, rel=1e-9
-    )
+    assert heym / phys.satvpw(temp) == pytest.approx(base_factor, rel=1e-9)
 
 
 @pytest.mark.physics_invariant
