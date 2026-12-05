@@ -168,11 +168,12 @@ def test_satvpw_matches_smithsonian_table_94(validation_plot):
     computed from Eq. 1 on p. 350. The tables set the ice point at 273.16 K, so
     0 C is 273.16 K and 40 C is 313.16 K. The tolerance is 1 unit of the last printed
     digit (relative 1.6e-5 at 0 C, 1.4e-5 at 40 C): the table carries its own
-    rounding, and 1 of 24 printed values from 0 to 50 C (35 C) lies 1.07 half units
-    from Eq. 1. Away from the steam point the correction terms are not zero, so this
-    test checks them against published values: a dropped c term misses by 3.5e-4 at
-    0 C, and a dropped d term or a flipped sign by more. A last-digit error in a
-    coefficient changes the value by less than the print precision and passes.
+    rounding, and of the 24 printed values compared (0 C and 28 to 50 C), 1 (35 C)
+    lies 1.07 half units from Eq. 1. Away from the steam point the correction terms
+    are not zero, so this test checks them against published values: a dropped c
+    term misses by 3.5e-4 at 0 C, and a dropped d term or a flipped sign by more;
+    the last assertion keeps the tolerance below the c-term effect. A last-digit
+    error in a coefficient changes the value by less than the tolerance.
     """
     rows = ((0.0, 6.1078, 0.0001), (40.0, 73.777, 0.001))  # deg C, mb, 1 unit of last digit
     resid = []
@@ -180,6 +181,9 @@ def test_satvpw_matches_smithsonian_table_94(validation_plot):
         p_code = phys.satvpw(273.16 + t_c)
         assert p_code == pytest.approx(100.0 * e_mb, abs=100.0 * unit)
         resid.append((273.16 + t_c, p_code / (100.0 * e_mb) - 1.0, unit / e_mb))
+    # Discrimination guard: the c term alone moves the 0 C value by over 10x the tolerance.
+    c_term = 1.3816e-07 * (10.0 ** (11.344 * (1.0 - 273.16 / 373.16)) - 1.0)
+    assert 10.0**c_term - 1.0 > 10.0 * resid[0][2]
 
     def figure():
         import matplotlib.pyplot as plt
