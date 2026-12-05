@@ -31,7 +31,7 @@ This page checks the thermodynamic relations of `janus.utils.phys`: the saturati
 
 **What it tests.** `satvpw(T)` is the Smithsonian empirical formula for liquid water. At the steam point, 373.16 K, it returns 101514.5 Pa, 0.19 % above one standard atmosphere. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.015e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
 
-**How we know the right answer.** The Smithsonian Meteorological Tables of List (1968)[^cite-list1968] give the formula, and at the steam point water boils at about one standard atmosphere. The exact value of 101514.5 Pa is a regression value of the formula; the independent anchor is the range check around one atmosphere.
+**How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula. At the steam point, water boils at about one standard atmosphere. The exact value of 101514.5 Pa is a regression value of the formula; the independent anchor is the range check around one atmosphere.
 
 **Why it matters.** `satvpg` blends the liquid-water and ice formulae (`satvpw`, `satvpi`) between -20 and 0 °C. No other JANUS module calls these 3 functions, so this check protects them for direct use.
 
@@ -41,7 +41,7 @@ This page checks the thermodynamic relations of `janus.utils.phys`: the saturati
 **How to read the plot.** The line is `satvpw` from 355 to 390 K and gives context. The test asserts the code value at 373.16 K (circle) against 101514.5 Pa (square, with its error bar of relative 1e-4, too small to see). The 2 triangles are the values 10 K below and above, which must bracket the circle. A pass means that the circle sits in the square and lies between the triangles.
 
 ??? info "Test details"
-    - Reference: Smithsonian Meteorological Tables of List (1968) (published benchmark).
+    - Reference: Smithsonian Meteorological Tables, List (1968) (published benchmark).
     - Tolerance: relative 1e-4 on 101514.5 Pa; range check 1.00e5 to 1.02e5 Pa.
     - Test id: `tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
     - Command: `pytest tests/utils/test_phys.py::test_satvpw_matches_one_atm_at_steam_point`
