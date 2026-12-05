@@ -10,7 +10,7 @@ This page checks the heat capacity of a gas species in JANUS. If it is wrong, th
 
 **What it tests.** The Shomate polynomial is a standard fit of a heat capacity against temperature: $c_p = A + B t + C t^2 + D t^3 + E / t^2$ with $t = T / 1000$. Here, the test uses the tabulated coefficients of water vapour. At 500 K the code returns 35.218 J/mol/K, and the test expects 35.22 J/mol/K. It also checks that the value at 1500 K is higher than at 500 K. Vibrational modes activate as the gas warms. A range check, $25 < c_p < 55$ J/mol/K, rejects a per-gram value (which would be near 2 J/g/K) or a factor-of-ten error.
 
-**How we know the right answer.** The NIST-JANAF thermochemical table of gaseous water[^cite-janaf] (table H-064) gives 35.226 J/mol/K at 500 K. This value tells the Shomate branch apart from the flat branch. The flat branch does not rise with temperature.
+**How we know the right answer.** The NIST-JANAF thermochemical tables of Chase (1998)[^cite-chase1998] give 35.226 J/mol/K at 500 K in the table of gaseous water (table H-064). This value tells the Shomate branch apart from the flat branch. The flat branch does not rise with temperature.
 
 **Why it matters.** The heat capacity enters the adiabats and the stratosphere of JANUS through `cpv`. In turn, the ratio of the gas constant to $c_p$ sets the slope of the dry adiabat (see [dry_adiabat_setup.md](dry_adiabat_setup.md)).
 
@@ -22,7 +22,7 @@ This page checks the heat capacity of a gas species in JANUS. If it is wrong, th
 **Known limit.** No JANUS call passes `cp_mode`. So, by default, the model uses the constant branch. This test checks only the `T-dependent` branch. It also checks only the low-temperature coefficients of water, at 500 K.
 
 ??? info "Test details"
-    - Reference: NIST-JANAF Thermochemical Tables[^cite-janaf], Shomate coefficients of water vapour (published benchmark).
+    - Reference: NIST-JANAF Thermochemical Tables of Chase (1998), Shomate coefficients of water vapour (published benchmark).
     - Tolerance: relative 2e-3 at 500 K; range check 25 to 55 J/mol/K.
     - Test id: `tests/utils/test_cp_funcs.py::test_water_heat_capacity_matches_nist_shomate_at_500K`
     - Command: `pytest tests/utils/test_cp_funcs.py::test_water_heat_capacity_matches_nist_shomate_at_500K`
@@ -34,4 +34,4 @@ This page checks the heat capacity of a gas species in JANUS. If it is wrong, th
 
 ## References
 
-[^cite-janaf]: M. W. Chase, Jr., *NIST-JANAF Thermochemical Tables*, 4th edition, Journal of Physical and Chemical Reference Data, Monograph 9, 1-1951, 1998. The value at 500 K is from the table of gaseous water, H-064 ([janaf.nist.gov/tables/H-064.txt](https://janaf.nist.gov/tables/H-064.txt)). Machine-readable Shomate coefficients for individual species are available through the [NIST Chemistry WebBook](https://webbook.nist.gov).
+[^cite-chase1998]: M. W. Chase, Jr., *NIST-JANAF Thermochemical Tables*, 4th edition, Journal of Physical and Chemical Reference Data, Monograph 9, 1-1951, 1998. The value at 500 K is from the table of gaseous water, H-064 ([janaf.nist.gov/tables/H-064.txt](https://janaf.nist.gov/tables/H-064.txt)). Machine-readable Shomate coefficients for individual species are available through the [NIST Chemistry WebBook](https://webbook.nist.gov).
