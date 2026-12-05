@@ -74,9 +74,9 @@ post-runaway regime.
 
 **The JANUS curve** should sit close to the curves of Hamano et al. (2015) and Selsis et al. (2023).
 Where the OLR rises again, the curve of Hamano et al. (2015) lies apart from that of Goldblatt et al. (2013).
-In the discussion of their Fig. 12, Hamano et al. (2015) name differences in the treatment
-of the water vapour continuum absorption as the probable cause of this gap. Fig. 2 of Selsis et al. (2023) shows that the temperature profile
-also changes the curve.
+Hamano et al. (2015) discuss this gap with their Fig. 12.
+They name differences in the treatment of the water vapour continuum absorption as its probable cause.
+Fig. 2 of Selsis et al. (2023) shows that the temperature profile also changes the curve.
 
 ## 4. The other example
 

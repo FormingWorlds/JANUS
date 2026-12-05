@@ -67,7 +67,7 @@ This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL
 
 ## References
 
-Nakajima et al. (1992) describe the limit of the outgoing radiation of a runaway greenhouse. Goldblatt et al. (2013) compute this limit at line-by-line spectral resolution. The stored values are the JANUS + SOCRATES result of that curve, not values copied from either paper.
+Nakajima et al. (1992) describe the limit of the outgoing radiation of a runaway greenhouse. Goldblatt et al. (2013) compute this limit at line-by-line spectral resolution. The stored values are the JANUS + SOCRATES result along the runaway-greenhouse curve, not values copied from either paper.
 
 [^cite-nakajima1992]: S. Nakajima, Y.-Y. Hayashi, Y. Abe, *[A Study on the “Runaway Greenhouse Effect” with a One-Dimensional Radiative-Convective Equilibrium Model](https://doi.org/10.1175/1520-0469(1992)049%3C2256:ASOTGE%3E2.0.CO;2)*, Journal of the Atmospheric Sciences, 49, 2256-2266, 1992. [SciX](https://scixplorer.org/abs/1992JAtS...49.2256N/abstract).
 
