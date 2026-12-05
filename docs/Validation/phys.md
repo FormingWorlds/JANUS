@@ -33,7 +33,7 @@ The saturation vapour pressure is the partial pressure at which a gas is in equi
 
 ## Saturation pressure of liquid water at the steam point
 
-**Why this check exists.** `satvpw` computes in dyn/cm$^2$ and multiplies by 0.1 to return Pa. A missing conversion gives a pressure 10 times too large. A fault can also make a term non-zero at the steam point: $10^{x-1}$ in place of $10^{x} - 1$ in the term $d$ of the formula below moves the value by about 0.19 %.
+**Why this check exists.** `satvpw` computes in dyn/cm$^2$ and multiplies by 0.1 to return Pa. A missing conversion gives a pressure 10 times too large. A bracket in the wrong place in the last correction term (formula below) moves the value by about 0.19 %.
 
 **What it tests.** `satvpw(T)` is the Goff-Gratch formula for liquid water, as printed in the Smithsonian Meteorological Tables:
 
@@ -43,9 +43,9 @@ $$a = -7.90298\left(\frac{T_s}{T} - 1\right), \quad b = 5.02808 \log_{10}\frac{T
 
 $$c = -1.3816\times10^{-7}\left(10^{11.344\,(1 - T/T_s)} - 1\right), \quad d = 8.1328\times10^{-3}\left(10^{-3.49149\,(T_s/T - 1)} - 1\right).$$
 
-Here $e$ is the saturation pressure in millibar (mb, 1 mb = 100 Pa), $T$ the temperature in K, $T_s$ = 373.16 K the steam point and $e_{ws}$ = 1013.246 mb the base value. At $T = T_s$ the terms $a$, $b$, $c$ and $d$ are all zero, so the formula returns $e = e_{ws}$ = 1013.246 mb, which the tables give as one standard atmosphere. The code holds $e_{ws}$ as 1013246 dyn/cm$^2$ (1 mb = 1000 dyn/cm$^2$) and multiplies by 0.1 to return 101324.6 Pa. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.013e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
+Here $e$ is the saturation pressure in millibar (mb, 1 mb = 100 Pa), $T$ the temperature in K, $T_s$ = 373.16 K the steam point, $e_{ws}$ = 1013.246 mb the base value and $x$ the exponent of 10 in $c$ and $d$. At $T = T_s$ the terms $a$, $b$, $c$ and $d$ are all zero, so the formula returns $e = e_{ws}$ = 1013.246 mb, which the tables give as one standard atmosphere. The code holds $e_{ws}$ as 1013246 dyn/cm$^2$ (1 mb = 1000 dyn/cm$^2$) and multiplies by 0.1 to return 101324.6 Pa. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.013e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
 
-**How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere. The test asserts this published value; the range check around one atmosphere is a second guard.
+**How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere, 0.4 Pa (4 ppm) below the present standard atmosphere of 101325 Pa. The test asserts this published value; the range check around one atmosphere is a second guard.
 
 **Why it matters.** `satvpg` blends the liquid-water and ice formulae (`satvpw`, `satvpi`) between -20 and 0 °C. No other JANUS module calls these 3 functions, so this check protects them for direct use.
 
@@ -74,7 +74,7 @@ A printed value is rounded, so it can differ from Eq. 1 by up to half a unit of 
 - $c$ with the wrong sign: 7.0e-4;
 - dropped $d$ term: 1.8e-2;
 - $d$ with the wrong sign: 3.6e-2;
-- a bracket in the wrong place in $c$ and $d$, $10^{x-1}$ in place of $10^{x} - 1$, where $x$ is the exponent of 10 in each term: 1.8e-2.
+- a bracket in the wrong place in $c$ and $d$, $10^{x-1}$ in place of $10^{x} - 1$: 1.8e-2.
 
 **Known limit.** A last-digit error in a coefficient changes the values by less than the tolerance, so the assertions of this test cannot detect it. The companion test `test_satvpw_correction_terms_match_heymsfield_form` (see "Test details") detects such an error when it is made in only 1 of the 2 codings.
 
