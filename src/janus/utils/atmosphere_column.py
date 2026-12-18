@@ -476,9 +476,9 @@ class atmos:
         var_sknd.assignValue(self.skin_d)
         var_sknk.assignValue(self.skin_k)
         if self.height_error:
-            var_zok[0] = 'n'
+            var_zok[...] = 'n'
         else:
-            var_zok[0] = 'y'
+            var_zok[...] = 'y'
         var_overlap.assignValue(self.overlap_type)
 
 
