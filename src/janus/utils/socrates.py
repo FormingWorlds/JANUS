@@ -24,8 +24,11 @@ import janus.utils.phys as phys
 from .. import set_socrates_env  # noqa
 
 
+_OPTIONAL_GASES = 'CO2 O3 N2O CO CH4 O2 NO SO2 NO2 NH3 HNO3 N2 H2 He OCS'.split()
+
+
 def _write_gas_profiles(atm, basename):
-    """Write mass fractions on the current pressure grid for SOCRATES.
+    """Write current mass fractions and remove obsolete SOCRATES gas files.
 
     Parameters
     ----------
@@ -37,11 +40,8 @@ def _write_gas_profiles(atm, basename):
     water = phys.molar_mass['H2O'] / atm.mu * atm.x_gas['H2O']
     nctools.ncout3d(basename + '.q', 0, 0, atm.p, water, 'q', longname='q', units='kg/kg')
 
-    # A gas can disappear between two surface temperature trials.
-    for gas in (
-        'CO2', 'O3', 'N2O', 'CO', 'CH4', 'O2', 'NO', 'SO2',
-        'NO2', 'NH3', 'HNO3', 'N2', 'H2', 'He', 'OCS',
-    ):
+    # A previous column in this directory can leave a file for an absent gas.
+    for gas in _OPTIONAL_GASES:
         name = gas.lower()
         path = basename + '.' + name
         if gas in atm.vol_list:
@@ -69,11 +69,14 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
             Include Rayleigh scattering?
         rewrite_cfg : bool
             Re-write configuration values (e.g. TOA heating)
-        rewrite_PT : bool
-            Re-write temperature and pressure arrays
+        rewrite_tmp : bool
+            Rewrite temperatures and pressures. Reuse requires the same grid
+            and temperatures because gas files always use the current grid.
         rewrite_gas : bool
-            Rebuild the Rayleigh spectrum when scattering is enabled.
-            Gas profiles always use the current column.
+            Rebuild the Rayleigh spectrum when scattering is enabled. Set
+            this to True when enabling scattering or changing the surface
+            composition in a reused directory. Otherwise the spectrum can
+            retain the scattering coefficients of a different column.
         verbose : bool
             Print SOCRATES output
     """
@@ -94,10 +97,12 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
     if np.any(atm.cp <= 0):
         log.error("Negative heat capacity!")
         exit(1)
-    vals = []
-    for arr in atm.x_gas.values():
-        vals.append(arr)
-    if np.any(np.array(vals).flatten() < 0):
+    ratios = np.asarray(list(atm.x_gas.values()))
+    if not np.all(np.isfinite(ratios)):
+        raise ValueError('Gas mixing ratios must be finite')
+    if not np.all(np.isfinite(atm.mu)) or np.any(atm.mu <= 0):
+        raise ValueError('Mean molar mass must be finite and positive')
+    if np.any(ratios < 0):
         log.error("Negative mixing ratio(s)!")
         log.error(str(atm.x_gas))
         exit(1)
