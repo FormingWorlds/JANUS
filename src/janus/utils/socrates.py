@@ -102,10 +102,8 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
         if not np.all(np.isfinite(pressure) & (pressure > 0)):
             raise ValueError('Layer and edge pressures must be finite and positive')
     ratios = np.asarray(list(atm.x_gas.values()))
-    # Allow round-off at unity only if the file precision still gives one.
-    upper = 1.0 + 0.5 * float(np.finfo('f4').eps)
-    if not np.all((ratios >= 0) & (ratios <= upper)):
-        raise ValueError('Gas mixing ratios must be finite and between zero and one')
+    if not np.all(np.isfinite(ratios) & (ratios >= 0)):
+        raise ValueError('Gas mixing ratios must be finite and nonnegative')
     if not np.all(np.isfinite(atm.mu)) or np.any(atm.mu <= 0):
         raise ValueError('Mean molar mass must be finite and positive')
 

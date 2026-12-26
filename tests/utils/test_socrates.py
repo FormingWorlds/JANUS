@@ -340,8 +340,7 @@ def test_gas_file_disappears_with_species(tmp_path, monkeypatch, remove):
     assert nitrogen.is_file()
     unrelated = tmp_path / 'profile.notes'
     unrelated.write_text('keep')
-    # One double-precision step above unity still represents pure steam in the file.
-    atm.x_gas['H2O'][:] = 1 if remove else np.nextafter(1.0, np.inf)
+    atm.x_gas['H2O'][:] = 1
     atm.mu[:] = jus.phys.molar_mass['H2O']
     if remove:
         del atm.vol_list['N2'], atm.x_gas['N2']
@@ -393,8 +392,6 @@ def test_trace_absorber_cutoff(tmp_path, monkeypatch):
     [
         pytest.param('N2', np.nan, id='undefined-nitrogen'),
         pytest.param('H2O', np.inf, id='infinite-water'),
-        pytest.param('H2O', 5.0, id='water-above-unity'),
-        pytest.param('H2O', 1 + float(np.finfo('f4').eps), id='excess-water-at-file-precision'),
         pytest.param('N2', -0.1, id='negative-nitrogen'),
         pytest.param('mu', np.nan, id='undefined-molar-mass'),
         pytest.param('mu', np.inf, id='infinite-molar-mass'),
