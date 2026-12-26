@@ -380,13 +380,28 @@ class atmos:
 
 
     def write_ncdf(self, fpath:str):
-        """Write atmosphere arrays to a netCDF file
+        """Write the atmosphere from low to high pressure.
+
+        With composition_order="pressure", x_gas, x_cond and p_vol follow
+        the cell pressures p. Edge partial pressures pl_vol follow pl.
+        JANUS files without this attribute store these four arrays in
+        reverse level order. The molar heat capacity cp is in J/(mol K).
 
         Parameters
         ----------
             fpath : string
                 Output filename
+
+        Raises
+        ------
+        ValueError
+            If a composition profile does not match its pressure grid.
         """
+        for field in ('x_gas', 'x_cond', 'p_vol', 'pl_vol'):
+            grid = self.pl if field == 'pl_vol' else self.p
+            for gas in self.vol_list:
+                if np.shape(getattr(self, field)[gas]) != grid.shape:
+                    raise ValueError(f'{field} for {gas} must have shape {grid.shape}')
 
         # Get SOCRATES version string
         verpath = os.path.join(os.environ.get("RAD_DIR"),"version")
@@ -413,7 +428,6 @@ class atmos:
             username = pwd.getpwuid(os.getuid()).pw_name
         ds.username         = str(username)
         ds.JANUS_version    = __version__
-        ds.composition_order = "pressure"
         ds.SOCRATES_version = str(SOCRATES_version)
         ds.platform         = str(platform.system())
         ds.date             = str(datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
@@ -582,6 +596,7 @@ class atmos:
 
         # ----------------------
         # Close
+        ds.composition_order = "pressure"
         ds.close()
 
 
