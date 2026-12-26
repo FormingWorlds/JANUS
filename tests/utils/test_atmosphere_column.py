@@ -461,8 +461,9 @@ def test_partial_pressure_units(column_file):
 
 
 @pytest.mark.parametrize('field', ['x_gas', 'x_cond', 'p_vol', 'pl_vol'])
-def test_invalid_profile_preserves_snapshot(tmp_path, monkeypatch, field):
-    """A single value cannot stand in for all levels of a gas profile."""
+@pytest.mark.parametrize('size', [1, -1], ids=['single', 'short'])
+def test_invalid_profile_preserves_snapshot(tmp_path, monkeypatch, field, size):
+    """Reject a short profile even when all preceding gases have the right shape."""
     (tmp_path / 'version').write_text('test\n')
     monkeypatch.setenv('RAD_DIR', str(tmp_path))
     atm = _make_atmos()
@@ -470,11 +471,34 @@ def test_invalid_profile_preserves_snapshot(tmp_path, monkeypatch, field):
     path = tmp_path / 'column.nc'
     atm.write_ncdf(str(path))
     saved = path.read_bytes()
-    for gas in atm.vol_list:
-        getattr(atm, field)[gas] = np.array([0.01])
-    with pytest.raises(ValueError, match=field):
+    gas = list(atm.vol_list)[-1]
+    profiles = getattr(atm, field)
+    profiles[gas] = profiles[gas][:size]
+    with pytest.raises(ValueError, match=f'{field} for {gas}'):
         atm.write_ncdf(str(path))
     assert path.read_bytes() == saved
+
+
+@pytest.mark.parametrize('existing', [True, False], ids=['replace', 'create'])
+def test_flux_error_leaves_no_partial_snapshot(tmp_path, monkeypatch, existing):
+    """A flux error must not publish unmarked composition or destroy a snapshot."""
+    (tmp_path / 'version').write_text('test\n')
+    monkeypatch.setenv('RAD_DIR', str(tmp_path))
+    atm = _make_atmos()
+    _prepare_small_column(atm, 6, atm.nbands)
+    path = tmp_path / 'column.nc'
+    if existing:
+        atm.write_ncdf(str(path))
+        saved = path.read_bytes()
+    contents = set(tmp_path.iterdir())
+    atm.LW_flux_down = atm.LW_flux_down[:-1]
+    with pytest.raises(ValueError, match='shape mismatch'):
+        atm.write_ncdf(str(path))
+    assert set(tmp_path.iterdir()) == contents
+    if existing:
+        assert path.read_bytes() == saved
+    else:
+        assert not path.exists()
 
 
 def test_write_ncdf_round_trips_column(tmp_path, monkeypatch):
