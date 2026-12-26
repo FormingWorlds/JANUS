@@ -413,6 +413,7 @@ class atmos:
             username = pwd.getpwuid(os.getuid()).pw_name
         ds.username         = str(username)
         ds.JANUS_version    = __version__
+        ds.composition_order = "pressure"
         ds.SOCRATES_version = str(SOCRATES_version)
         ds.platform         = str(platform.system())
         ds.date             = str(datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
@@ -492,14 +493,16 @@ class atmos:
         var_z     = ds.createVariable('z',       'f4', dimensions=('nlev_c'));           var_z.units = "m"
         var_zl    = ds.createVariable('zl',      'f4', dimensions=('nlev_l'));           var_zl.units = "m"
         var_grav  = ds.createVariable('gravity', 'f4', dimensions=('nlev_c'));           var_grav.units = "m s-2"
-        var_cp    = ds.createVariable('cp',      'f4', dimensions=('nlev_c'));           var_cp.units = "J/(kg K)"
+        var_cp    = ds.createVariable('cp',      'f4', dimensions=('nlev_c'))
+        var_cp.units = 'J/(mol K)'
 
         var_mmw   = ds.createVariable('mmw',     'f4', dimensions=('nlev_c'));           var_mmw.units = "kg mol-1"
         var_gases = ds.createVariable('gases',   'S1', dimensions=('ngases', 'nchars'))  # Names of gases
         var_mr    = ds.createVariable('x_gas',   'f4', dimensions=('nlev_c', 'ngases'))  # Mixing ratios per level
         var_cmr   = ds.createVariable('x_cond',  'f4', dimensions=('nlev_c', 'ngases'))  # Condensate mixing ratios per level
         var_pvol  = ds.createVariable('p_vol',   'f4', dimensions=('nlev_c', 'ngases')); var_pvol.units = "Pa"  # Gas phase partial pressures
-        var_plvol = ds.createVariable('pl_vol',  'f4', dimensions=('nlev_l', 'ngases')); var_pvol.units = "Pa"
+        var_plvol = ds.createVariable('pl_vol',  'f4', dimensions=('nlev_l', 'ngases'))
+        var_plvol.units = 'Pa'
         if self.bands_set:
             var_fdl   = ds.createVariable('fl_D_LW', 'f4', dimensions=('nlev_l'));           var_fdl.units = "W m-2"
             var_ful   = ds.createVariable('fl_U_LW', 'f4', dimensions=('nlev_l'));           var_ful.units = "W m-2"
@@ -539,10 +542,10 @@ class atmos:
         var_cp[:]   = self.cp[:]
 
         var_gases[:] = np.array([ [c for c in gas.ljust(nchars)[:nchars]] for gas in gas_list ] , dtype='S1')
-        var_mr[:]    = np.array([ [ self.x_gas[gas][i] for i in range(nlev_c-1,-1,-1) ] for gas in gas_list  ]).T
-        var_cmr[:]   = np.array([ [ self.x_cond[gas][i] for i in range(nlev_c-1,-1,-1) ] for gas in gas_list  ]).T
-        var_pvol[:]  = np.array([ [ self.p_vol[gas][i] for i in range(nlev_c-1,-1,-1) ] for gas in gas_list  ]).T
-        var_plvol[:] = np.array([ [ self.pl_vol[gas][i] for i in range(nlev_l-1,-1,-1) ] for gas in gas_list  ]).T
+        var_mr[:]    = np.column_stack([self.x_gas[gas] for gas in gas_list])
+        var_cmr[:]   = np.column_stack([self.x_cond[gas] for gas in gas_list])
+        var_pvol[:]  = np.column_stack([self.p_vol[gas] for gas in gas_list])
+        var_plvol[:] = np.column_stack([self.pl_vol[gas] for gas in gas_list])
 
         if  self.bands_set:
             var_fdl[:] = self.LW_flux_down[:]

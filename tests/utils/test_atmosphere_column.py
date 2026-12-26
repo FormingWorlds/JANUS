@@ -444,6 +444,7 @@ def test_composition_order_attribute(column_file):
     """Readers use the order attribute to identify pressure-ordered files."""
     ds, _, _ = column_file
     assert ds.composition_order == 'pressure'
+    assert np.all(np.diff(ds['p'][:]) > 0)
 
 
 def test_molar_heat_capacity(column_file):
@@ -456,7 +457,8 @@ def test_molar_heat_capacity(column_file):
 def test_partial_pressure_units(column_file):
     """The cell and edge partial pressures use Pa."""
     ds, _, _ = column_file
-    assert ds['p_vol'].units == ds['pl_vol'].units == 'Pa'
+    assert ds['p_vol'].units == 'Pa'
+    assert ds['pl_vol'].units == 'Pa'
 
 
 def test_write_ncdf_round_trips_column(tmp_path, monkeypatch):
