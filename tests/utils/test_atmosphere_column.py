@@ -406,51 +406,50 @@ def test_write_pt_rejects_unknown_pressure_unit(tmp_path):
 
 @pytest.fixture
 def column_file(tmp_path, monkeypatch):
-    """Write a column with a vertical gradient on each pressure grid."""
+    """Save a moist adiabat and retain the composition from before the write."""
+    from janus.utils.GeneralAdiabat import general_adiabat
+
     (tmp_path / 'version').write_text('test\n')
     monkeypatch.setenv('RAD_DIR', str(tmp_path))
-    atm = _make_atmos()
-    _prepare_small_column(atm, 6, atm.nbands)
-    water = np.linspace(0.01, 0.5, len(atm.p))
-    atm.x_gas['H2O'] = water
-    atm.x_gas['CO2'] = 0.8 - water
-    atm.x_cond['H2O'] = 0.01 * water
-    for gas, fraction in atm.x_gas.items():
-        atm.p_vol[gas] = atm.p * fraction
-        atm.pl_vol[gas] = atm.pl * np.interp(atm.pl, atm.p, fraction)
-
+    atm = general_adiabat(_make_atmos(req_levels=30, alpha_cloud=1.0))
+    atm.bands_set = False  # No radiative fluxes for this adiabat.
+    atm.has_contfunc = False
+    # Copy before height integration, which temporarily reverses the gas profiles.
     expected = {
         key: np.column_stack([getattr(atm, key)[g] for g in VOL_MIXING]).astype('f4')
         for key in ('x_gas', 'x_cond', 'p_vol', 'pl_vol')
     }
+    expected['cp'] = atm.cp.astype('f4')
     path = tmp_path / 'column.nc'
     atm.write_ncdf(str(path))
     with Dataset(str(path)) as ds:
         yield ds, atm, expected
 
 
+@pytest.mark.physics_invariant
 @pytest.mark.parametrize('key', ['x_gas', 'x_cond', 'p_vol', 'pl_vol'])
 def test_composition_follows_pressure(column_file, key):
     """Pair each gas with the pressure at its cell centre or edge."""
     ds, atm, expected = column_file
+    assert ds.composition_order == 'pressure'
     grid = 'pl' if key == 'pl_vol' else 'p'
+    assert np.all(np.diff(ds[grid][:]) > 0)
     np.testing.assert_array_equal(ds[grid][:], getattr(atm, grid).astype('f4'))
     assert [b''.join(row).decode().strip() for row in ds['gases'][:]] == list(VOL_MIXING)
     assert not np.array_equal(expected[key], expected[key][::-1])
     np.testing.assert_array_equal(ds[key][:], expected[key])
 
 
-def test_composition_order_attribute(column_file):
-    """Readers use the order attribute to identify pressure-ordered files."""
-    ds, _, _ = column_file
-    assert ds.composition_order == 'pressure'
-    assert np.all(np.diff(ds['p'][:]) > 0)
-
-
+@pytest.mark.physics_invariant
 def test_molar_heat_capacity(column_file):
-    """The file gives the molar heat capacity in J/(mol K)."""
-    ds, atm, _ = column_file
-    np.testing.assert_array_equal(ds['cp'][:], atm.cp.astype('f4'))
+    """The unsaturated bottom cell has the molar heat capacity of the gas mixture."""
+    ds, _, expected = column_file
+    species = {'H2O': phys.water, 'CO2': phys.co2, 'N2': phys.n2}
+    # Convert J/(kg K) to J/(mol K) with molecular weights in g/mol.
+    molar = sum(VOL_MIXING[g] * v.cp * v.MolecularWeight / 1000 for g, v in species.items())
+    assert not np.isclose(expected['cp'][0], molar)
+    assert ds['cp'][-1] == pytest.approx(molar, rel=1e-6)
+    np.testing.assert_array_equal(ds['cp'][:], expected['cp'])
     assert ds['cp'].units == 'J/(mol K)'
 
 
@@ -459,6 +458,23 @@ def test_partial_pressure_units(column_file):
     ds, _, _ = column_file
     assert ds['p_vol'].units == 'Pa'
     assert ds['pl_vol'].units == 'Pa'
+
+
+@pytest.mark.parametrize('field', ['x_gas', 'x_cond', 'p_vol', 'pl_vol'])
+def test_invalid_profile_preserves_snapshot(tmp_path, monkeypatch, field):
+    """A single value cannot stand in for all levels of a gas profile."""
+    (tmp_path / 'version').write_text('test\n')
+    monkeypatch.setenv('RAD_DIR', str(tmp_path))
+    atm = _make_atmos()
+    _prepare_small_column(atm, 6, atm.nbands)
+    path = tmp_path / 'column.nc'
+    atm.write_ncdf(str(path))
+    saved = path.read_bytes()
+    for gas in atm.vol_list:
+        getattr(atm, field)[gas] = np.array([0.01])
+    with pytest.raises(ValueError, match=field):
+        atm.write_ncdf(str(path))
+    assert path.read_bytes() == saved
 
 
 def test_write_ncdf_round_trips_column(tmp_path, monkeypatch):
