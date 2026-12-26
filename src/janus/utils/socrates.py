@@ -70,8 +70,9 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
         rewrite_cfg : bool
             Re-write configuration values (e.g. TOA heating)
         rewrite_tmp : bool
-            Rewrite temperatures and pressures. Reuse requires the same grid
-            and temperatures because gas files always use the current grid.
+            Rewrite the temperature and pressure profiles and the cloud
+            radius, water mass fraction and cover. Reuse these files only
+            if their fields and the pressure grid are unchanged.
         rewrite_gas : bool
             Rebuild the Rayleigh spectrum when scattering is enabled. Set
             this to True when enabling scattering or changing the surface
@@ -97,15 +98,16 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
     if np.any(atm.cp <= 0):
         log.error("Negative heat capacity!")
         exit(1)
+    for pressure in (atm.p, atm.pl):
+        if not np.all(np.isfinite(pressure) & (pressure > 0)):
+            raise ValueError('Layer and edge pressures must be finite and positive')
     ratios = np.asarray(list(atm.x_gas.values()))
-    if not np.all(np.isfinite(ratios)):
-        raise ValueError('Gas mixing ratios must be finite')
+    # Allow round-off at unity only if the file precision still gives one.
+    upper = 1.0 + 0.5 * float(np.finfo('f4').eps)
+    if not np.all((ratios >= 0) & (ratios <= upper)):
+        raise ValueError('Gas mixing ratios must be finite and between zero and one')
     if not np.all(np.isfinite(atm.mu)) or np.any(atm.mu <= 0):
         raise ValueError('Mean molar mass must be finite and positive')
-    if np.any(ratios < 0):
-        log.error("Negative mixing ratio(s)!")
-        log.error(str(atm.x_gas))
-        exit(1)
 
     # Rayleigh scattering
     if rscatter == True:
