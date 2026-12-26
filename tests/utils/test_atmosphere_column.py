@@ -17,12 +17,14 @@ fluxes) and the planetary constants. This file exercises:
   unknown-unit error contract).
 * The netCDF writer round-trip: values, dimensions, units, and metadata survive
   a write-then-read cycle, and the hydrostatic blow-up flag is recorded.
+* Composition follows pressure on both grids. Heat capacity is molar.
+  Invalid profiles and flux errors leave the destination unchanged.
 * The written gravity column is the inverse-square local gravity at the
   written heights, including on the dummy grid after a blow-up.
 
 atmosphere_column.py is a state container rather than one of the six physics
 sources, so most assertions pin structure and round-trips; tests that assert a
-genuine physical invariant (inverse-square gravity, the radiative-skin law)
+physical invariant (gravity, radiative skin, pressure order or heat capacity)
 carry the physics_invariant marker. See docs/How-to/test.md.
 """
 
@@ -411,9 +413,9 @@ def column_file(tmp_path, monkeypatch):
 
     (tmp_path / 'version').write_text('test\n')
     monkeypatch.setenv('RAD_DIR', str(tmp_path))
-    atm = general_adiabat(_make_atmos(req_levels=30, alpha_cloud=1.0))
+    # The shallow column crosses saturation and retains an unsaturated bottom cell.
+    atm = general_adiabat(_make_atmos(T_surf=358.0, P_top=8.5e4, req_levels=8, alpha_cloud=1.0))
     atm.bands_set = False  # No radiative fluxes for this adiabat.
-    atm.has_contfunc = False
     # Copy before height integration, which temporarily reverses the gas profiles.
     expected = {
         key: np.column_stack([getattr(atm, key)[g] for g in VOL_MIXING]).astype('f4')
@@ -524,7 +526,7 @@ def test_write_ncdf_round_trips_column(tmp_path, monkeypatch):
     atm.cff = np.zeros((atm.nbands, ncell))
     fpath = tmp_path / 'atm.nc'
     atm.write_ncdf(str(fpath))
-    atm.write_ncdf(str(fpath))  # second write removes and rebuilds the file
+    atm.write_ncdf(str(fpath))  # replace a complete file
     with Dataset(str(fpath)) as ds:
         assert ds.dimensions['nlev_c'].size == ncell
         assert ds.dimensions['nlev_l'].size == ncell + 1

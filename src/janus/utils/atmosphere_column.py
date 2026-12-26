@@ -10,6 +10,7 @@ from janus.utils.height import integrate_heights
 import os, copy, platform, shutil
 import pwd
 from datetime import datetime
+from tempfile import TemporaryDirectory
 
 # Settings that a rebuilt column copies from the column it replaces.
 RUN_SETTINGS = ("instellation", "zenith_angle", "albedo_pl", "inst_sf", "skin_k", "skin_d",
@@ -386,6 +387,7 @@ class atmos:
         the cell pressures p. Edge partial pressures pl_vol follow pl.
         JANUS files without this attribute store these four arrays in
         reverse level order. The molar heat capacity cp is in J/(mol K).
+        The destination changes only after the complete file closes.
 
         Parameters
         ----------
@@ -412,13 +414,15 @@ class atmos:
         # Calculate gravity and height (in case it hasn't been done already)
         self.z, self.zl, self.height_error = integrate_heights(self, self.planet_mass, self.planet_radius)
 
-        # ----------------------
-        # Prepare NetCDF
-        if os.path.exists(fpath):
-            os.remove(fpath)
+        # Keep the temporary file on the same filesystem for atomic replacement.
+        with TemporaryDirectory(dir=os.path.dirname(os.path.abspath(fpath))) as folder:
+            snapshot = os.path.join(folder, 'column.nc')
+            with nc.Dataset(snapshot, 'w', format='NETCDF4') as ds:
+                self._write_column(ds, SOCRATES_version)
+            os.replace(snapshot, fpath)
 
-        ds = nc.Dataset(fpath, 'w', format='NETCDF4')
-
+    def _write_column(self, ds: nc.Dataset, SOCRATES_version: str) -> None:
+        """Write the column and its metadata to an open netCDF dataset."""
         # Metadata
         try:
             # Try to get the login using os.getlogin()
@@ -594,9 +598,6 @@ class atmos:
         var_lwm[:]  = self.lwm[:]
         var_clfr[:] = self.clfr[:]
 
-        # ----------------------
-        # Close
         ds.composition_order = "pressure"
-        ds.close()
 
 
