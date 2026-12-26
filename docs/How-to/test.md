@@ -13,22 +13,23 @@ Oak is a file of gas absorption data for 318 spectral bands. JANUS uses the data
 
 ## Running the tests
 
-The pull request workflow checks unit tests and short runs with SOCRATES. It first fetches Oak through fwl-io, the data download library. To run the same selection with the same minimum coverage, run the following command.
+List the tests, run one file or check a single case.
+
+```bash
+pytest --collect-only -q
+pytest tests/utils/test_phys.py
+pytest tests/modules/test_dry_adiabat_setup.py::test_dry_adiabat_conserves_potential_temperature
+```
+
+Use the `-m` option to select a tier. Start with `unit` for the fastest tests. The `smoke` tests run short calculations with SOCRATES.
+
+The pull request workflow fetches Oak through fwl-io, the data download library. Use this command for the same selection and minimum coverage.
 
 ```bash
 FWL_IO_OFFLINE=1 pytest -m "(unit or smoke) and not skip and not slow and not integration" --cov=janus --cov-fail-under=90.0
 ```
 
-The offline flag applies to this command. A missing file that fwl-io needs raises `OfflineDataError`. If a new test needs more data, update the cache key and fetch step in `.github/workflows/tests.yaml` and check `tests/test_pr_workflow.py`.
-
-The SOCRATES source download in `src/janus/socrates.py` uses HTTP directly. Its unit tests replace the network call with a mock.
-
-To work on one file or inspect the available tests, choose one of these commands.
-
-```bash
-pytest tests/utils/test_phys.py
-pytest --collect-only -q
-```
+The offline flag applies to this command. A missing file that fwl-io needs raises `OfflineDataError`.
 
 The nightly workflow also selects `integration` and `slow`. The integration cases use the named stellar spectra and MORS evolution tracks. No test currently carries the `slow` marker. A selection with no matching tests gives pytest exit code 5.
 
@@ -43,6 +44,10 @@ See the [testing overview](../Explanations/testing.md) for the marker definition
 5. For optional imports of `hypothesis` or `mors`, call `pytest.importorskip` with the package name at module level before the import.
 
 For a new physics source, add its test path to `PHYSICS_SOURCES` in `tools/check_test_quality.py`. Mark tests of physical bounds, conservation laws or trends with `physics_invariant`. Include a `reference_pinned` test against a published value, an analytical limit or an independent calculation. Describe the reference and tolerance on a [Validation page](../Validation/phys.md).
+
+If a new test needs more data, update the cache key and fetch step in `.github/workflows/tests.yaml` and check `tests/test_pr_workflow.py`. The SOCRATES source download in `src/janus/socrates.py` uses HTTP directly. Its unit tests replace the network call with a mock.
+
+If a change in the physics alters a stored solver result, check the new value independently. Update the reference in the same commit and explain the difference in the commit message.
 
 ## Local checks before opening a PR
 

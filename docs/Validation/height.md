@@ -38,9 +38,9 @@ Here $R$ is the molar gas constant in J/(mol K), $T_n$ the temperature and $M_n$
 
 The test uses 200 nitrogen levels from 1000 to 100000 Pa at 288 K. It checks the height span, decreasing height with increasing pressure and restoration of the input pressure array.
 
-**How we know the right answer.** For constant temperature and surface gravity $g_s$, hydrostatic balance gives $z=H\ln(p_s/p)$. Here $H=RT/(M g_s)$ is the scale height in m and $p_s$ is the pressure at the lowest centre. The finite steps underestimate this integral. The decrease in gravity partly offsets the difference.
+**How we know the right answer.** For constant temperature and surface gravity $g_s$, hydrostatic balance gives $z=H\ln(p_s/p)$. Here $H=RT/(M g_s)$ is the scale height in m and $p_s$ is the pressure at the lowest centre. At constant gravity the finite pressure steps give a span 1.15% shorter than the integral. With local gravity the shortfall is 0.53%, within the 5% tolerance.
 
-**Why it matters.** The `atmos.write_ncdf` method in `src/janus/utils/atmosphere_column.py` uses the returned centre heights `z` and edge heights `zl` in metres. The third return value, `height_error`, is true if a step or accumulated height exceeds 1e8 m. In that case the centre heights span 0 to 1000 m and have no physical meaning. The file records `height_ok='n'` for this fallback and `height_ok='y'` for a completed integration.
+**Why it matters.** A wrong height step shifts every level above it in the saved column.
 
 ![Pressure against height of an isothermal nitrogen column, from the code and from the scale height](../assets/validation/janus_height_isothermal_column.svg#only-light){ width="80%" }
 ![Pressure against height of an isothermal nitrogen column, from the code and from the scale height](../assets/validation/janus_height_isothermal_column_dark.svg#only-dark){ width="80%" }
@@ -59,6 +59,8 @@ The test uses 200 nitrogen levels from 1000 to 100000 Pa at 288 K. It checks the
     - Companion test: `tests/utils/test_atmosphere_column.py::test_write_ncdf_gravity_matches_written_heights`. The same relation holds through the netCDF writer.
 
 ## Related code
+
+The `atmos.write_ncdf` method in `src/janus/utils/atmosphere_column.py` uses the returned centre heights `z` and edge heights `zl` in metres. The third return value, `height_error`, is true if a step or accumulated height exceeds 1e8 m. In that case the centre heights span 0 to 1000 m and have no physical meaning. The file records `height_ok='n'` for this fallback and `height_ok='y'` for a completed integration.
 
 - `src/janus/utils/height.py`: `gravity`, `integrate_heights`.
 - [Physical constants](phys.md) in `src/janus/utils/phys.py` supply `G` for gravity, and `R_gas` and `molar_mass` for the pressure steps.

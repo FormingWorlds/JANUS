@@ -6,11 +6,9 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/FormingWorlds/JANUS/tests.yaml?branch=main&label=CI)](https://github.com/FormingWorlds/JANUS/actions/workflows/tests.yaml)
 [![coverage](https://codecov.io/gh/FormingWorlds/JANUS/branch/main/graph/badge.svg)](https://app.codecov.io/gh/FormingWorlds/JANUS)
 
-## Which tests run?
+Some JANUS tests compare a calculation with a physical law or a published value. Others detect a change in a stored model result. A run can reproduce a stored flux even if both calculations use the same incorrect gas profile.
 
-A test can compare a calculation with a physical law or detect a change in a stored model result. These comparisons answer different questions. For example, a run can reproduce a stored flux even if both calculations use the same incorrect gas profile.
-
-The [test guide](../How-to/test.md) gives the commands. Install the `develop` extra and build SOCRATES first. Collection imports the radiation environment even for a selection of unit tests. Use an absolute `RAD_DIR`. Check the data path with `janus env` and fetch Oak before an offline run.
+This page explains how to interpret the results. The [test guide](../How-to/test.md) gives the setup and commands.
 
 ## The four test tiers
 
@@ -64,16 +62,7 @@ The table lists selected tests. Use the collection command in the [test guide](.
 
 ## Where to put a test
 
-The `PHYSICS_SOURCES` dictionary in `tools/check_test_quality.py` pairs each physics source under `src/janus/` with a test module. Add both paths when you extend the list. Record the first reference case on a matching Validation page.
-
-| Source | Test |
-|---|---|
-| `src/janus/utils/phys.py` | `tests/utils/test_phys.py` |
-| `src/janus/utils/height.py` | `tests/utils/test_height.py` |
-| `src/janus/utils/cp_funcs.py` | `tests/utils/test_cp_funcs.py` |
-| `src/janus/modules/spectral_planck_surface.py` | `tests/modules/test_spectral_planck_surface.py` |
-| `src/janus/modules/moist_adjustment_H2O.py` | `tests/modules/test_moist_adjustment_H2O.py` |
-| `src/janus/modules/dry_adiabat_setup.py` | `tests/modules/test_dry_adiabat_setup.py` |
+A test file follows the path of its source. For example, the tests for `src/janus/utils/phys.py` are in `tests/utils/test_phys.py`. The `PHYSICS_SOURCES` dictionary in `tools/check_test_quality.py` lists the pairs. Add both paths when you extend the list. Record the first reference case on a matching Validation page.
 
 The solver tests in `tests/test_runaway_greenhouse.py` and `tests/test_instellation.py` span several modules. They sit at the root of `tests/`, as do `test_constants.py` and `test_code.py`.
 

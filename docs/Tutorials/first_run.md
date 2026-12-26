@@ -44,7 +44,7 @@ The horizontal axis gives surface temperature. The vertical axis gives the therm
 **The rise.** At higher surface temperatures the outgoing flux rises steeply. The temperature at the surface alone cannot tell you whether water still condenses higher in the atmosphere.
 
 **Comparison with published curves.** The [regression test](../Validation/solve_pt.md) uses a stored JANUS value of 279.0 W/m² at the sampled temperature of 1705.3 K. Linear interpolation of the comparison files gives 278.8 W/m² for Hamano et al. (2015) and 274.3 W/m² for Selsis et al. (2023).
-Where the OLR rises again, the published curves separate: at 2200 K they give 416 W m⁻² (Hamano) and 604 W m⁻² (Selsis).
+Where the OLR rises again, the published curves separate: at 2200 K they give 416 W/m² (Hamano) and 604 W/m² (Selsis).
 The curve of Hamano et al. (2015) also lies apart from that of Goldblatt et al. (2013) in this part.
 Hamano et al. (2015) discuss this gap with their Fig. 12.
 They name differences in the treatment of the water vapour continuum absorption as its probable cause.
@@ -65,8 +65,8 @@ Open `output/inst_3000K.pdf` for the summary and `output/data_3000K.csv` for the
 
 ## 5. Next steps
 
-- Change `vol_mixing` in `examples/demo_runaway_greenhouse.py` to add CO₂ or N₂. Keep the mole fractions normalised and compare the two curves.
-- To sample different orbital distances, edit `r_arr` in `examples/demo_instellation.py`. In the greenhouse example, `mean_distance` in [config_runaway.toml](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) sets the incident stellar flux. The horizontal axis there is the prescribed surface temperature.
+- Change `vol_mixing` in `examples/demo_runaway_greenhouse.py` to add CO₂ or N₂. JANUS normalises the mole fractions. Save the first plot outside `output/` before you repeat the run, then compare the curves.
+- To sample different orbital distances, edit the endpoints of `r_arr` in `examples/demo_instellation.py`. Keep seven samples because the loop runs seven times. In the greenhouse example, `mean_distance` in [config_runaway.toml](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) sets the incident stellar flux. A larger distance reduces the incident flux. The surface temperatures in that example stay fixed.
 - See the [physical model](../Explanations/model.md) for the equations.
 
 [^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Habitable Zones around Main-sequence Stars: New Estimates](https://doi.org/10.1088/0004-637X/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).

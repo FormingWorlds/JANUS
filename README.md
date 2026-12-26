@@ -8,12 +8,14 @@
 
 **JANUS** is the 1D convective-radiative atmosphere module of the [PROTEUS](https://proteus-framework.org/PROTEUS) coupled atmosphere-interior evolution framework. It builds the vertical temperature-pressure structure of a rocky-planet or magma-ocean atmosphere and computes its radiative fluxes.
 
-Supply the planet mass and radius, surface temperature, incoming stellar flux at the orbit (instellation) and a spectral file. Choose one composition input for `atmos`. Include `H2O`, `CO2` and `N2` even if one has zero abundance.
+JANUS computes the temperature, pressure and composition at each level. The moist pseudoadiabat describes how a rising parcel cools as gases condense. Several gases can condense together, as in Graham et al. (2021)[^cite-graham2021]. A prescribed tropopause temperature can set an isothermal upper atmosphere. [SOCRATES](https://github.com/FormingWorlds/SOCRATES) computes shortwave, longwave and net radiative fluxes.
+
+Supply the planet mass and radius, surface temperature, incoming stellar flux at the orbit (instellation) and a spectral file. The `atmos` object holds the atmospheric column. Choose one way to specify its composition. Include `H2O`, `CO2` and `N2` even if one has zero abundance.
 
 - Give mole fractions in `vol_mixing` and the total surface pressure in `P_surf` (Pa).
 - Give partial pressures in `vol_partial` (Pa). Their sum sets the surface pressure, overriding `P_surf`.
 
-Leave the other dictionary empty. JANUS computes the temperature, pressure and composition at each level. The moist pseudoadiabat describes how a rising parcel cools as gases condense. Several gases can condense together, as in Graham et al. (2021)[^cite-graham2021]. A prescribed tropopause temperature can set an isothermal upper atmosphere. [SOCRATES](https://github.com/FormingWorlds/SOCRATES) computes shortwave, longwave and net radiative fluxes.
+Leave the other dictionary empty.
 
 The name comes from [Janus](https://en.wikipedia.org/wiki/Janus), the Roman god of transitions and doorways. Pronounce it *jan-us*, as in *January* and *us*.
 
@@ -28,7 +30,7 @@ The name comes from [Janus](https://en.wikipedia.org/wiki/Janus), the Roman god 
 
 ## Installation
 
-For coupled runs, follow the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html). For standalone runs, follow the [JANUS installation guide](docs/How-to/installation.md) to clone the repository, build SOCRATES and download the data.
+For coupled runs, follow the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html). For standalone runs, follow the [JANUS installation guide](https://proteus-framework.org/JANUS/How-to/installation.html) to clone the repository, build SOCRATES and download the data.
 
 In a Python environment with SOCRATES available, install the development dependencies from the repository root. Set `RAD_DIR` to the absolute path of the build so it remains valid when a solver changes directory.
 
@@ -39,7 +41,7 @@ janus env
 
 Check both paths. The command prints the locations of SOCRATES and the data without testing their contents.
 
-See the [documentation guide](docs/How-to/documentation.md) to preview the site.
+See the [documentation guide](https://proteus-framework.org/JANUS/How-to/documentation.html) to preview the site.
 
 ## Quick start
 
@@ -63,7 +65,7 @@ Inspect the plot of outgoing longwave radiation against surface temperature. Sav
 python examples/demo_instellation.py
 ```
 
-See the [first run tutorial](docs/Tutorials/first_run.md) for the output files and their interpretation.
+See the [first run tutorial](https://proteus-framework.org/JANUS/Tutorials/first_run.html) for the output files and their interpretation.
 
 ## Citation
 

@@ -4,13 +4,13 @@
 
 A gas reaches saturation when it is in equilibrium with its condensate. Its partial pressure then equals the saturation vapour pressure. The moist profile calculation uses this pressure to decide where condensation occurs.
 
-These tests compare two saturation laws and a radiation law with analytical results and tables.
+We check three functions against analytical results and published tables.
 
 - `satvps` gives the saturation pressure from the Clausius-Clapeyron relation.
 - `satvpw` gives the saturation pressure above liquid water from the Goff-Gratch formula.
 - `B` gives the Planck radiance of a blackbody.
 
-The plots show the comparisons. The details boxes give the test commands. Complete the [test setup](../How-to/test.md#prerequisites) before you run them.
+The moist profile uses `satvps`. The solvers call neither `satvpw` nor `B`. The plots show the comparisons for all three functions. The details boxes give the test commands. Complete the [test setup](../How-to/test.md#prerequisites) before you run them.
 
 ## Clausius-Clapeyron saturation pressure
 
@@ -30,7 +30,7 @@ At $T_0=273.16$ K the exponent vanishes and the pressure must equal 611 Pa. With
 
 **How we know the right answer.** The reference pressure and the response to cooling follow from the same equation. The reference point alone does not test $L / R_v$, because the exponent is zero there, so the second point does. A doubled $L / R_v$ gives about 4.6 Pa and a halved one about 180 Pa, both outside the range check of 10 to 100 Pa. A dropped minus sign inverts the temperature response. The ordering check catches it.
 
-**Why it matters.** The moist profile module `GeneralAdiabat` uses `p_sat` to find the saturation pressure of each condensing gas. It calls `satvps` through `satvps_function`. When `water_lookup=True`, water above the triple point uses steam tables.
+**Why it matters.** The moist profile module `GeneralAdiabat` uses `p_sat` to find the saturation pressure of each condensing gas. It calls `satvps` through `satvps_function`. The optional `water_lookup=True` selects steam tables for water above the triple point. The default is `False`.
 
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps.svg#only-light){ width="80%" }
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps_dark.svg#only-dark){ width="80%" }
@@ -57,15 +57,13 @@ $$c = -1.3816\times10^{-7}\left[10^{11.344(1-T/T_s)}-1\right],$$
 
 $$d = 8.1328\times10^{-3}\left[10^{-3.49149(T_s/T-1)}-1\right].$$
 
-In both terms, raise 10 to the indicated power first. Subtract 1 from the result before multiplying by the coefficient.
-
 Here $T$ is the temperature in K and $T_s=373.16$ K is the steam point. The pressure $e$ and the base pressure $e_{ws}=1013.246$ mb use millibars (1 mb = 100 Pa). At $T_s$ all four corrections vanish. The code stores the base pressure as 1013246 dyn/cm² and multiplies by 0.1 to return 101324.6 Pa.
 
 The test checks that pressure lies between 100000 and 102000 Pa at the steam point and rises from 363.16 to 383.16 K.
 
 **How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere, 0.4 Pa (4 ppm) below the present standard atmosphere of 101325 Pa. The test asserts this published value; the range check around one atmosphere is a second guard.
 
-**Why it matters.** A unit error would change the boiling pressure by a factor of ten. This test calls only `satvpw`. It does not exercise the ice formula `satvpi` or the blend `satvpg`.
+**Why it matters.** A unit error would change the boiling pressure by a factor of ten for direct users of `satvpw`. This test calls only `satvpw`. It does not exercise the ice formula `satvpi` or the blend `satvpg`.
 
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw.svg#only-light){ width="80%" }
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw_dark.svg#only-dark){ width="80%" }
