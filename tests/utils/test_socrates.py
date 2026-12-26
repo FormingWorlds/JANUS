@@ -1,10 +1,7 @@
 """Tests for src/janus/utils/socrates.py.
 
-Exercises the SOCRATES driver with the binary, the netCDF writers, and the
-result files mocked: input validation guards, the gas-overlap dispatch, the
-cloud and verbose call-sequence variants, flux assembly and its
-conservation identities, the contribution-function branch, and the output
-cleaner. See docs/How-to/test.md.
+Gas input tests write real netCDF files and stop at the executable.
+Flux tests supply synthetic SOCRATES output. See docs/How-to/test.md.
 """
 
 from types import SimpleNamespace
@@ -14,6 +11,9 @@ import numpy as np
 import pytest
 
 import janus.utils.socrates as jus
+from janus.modules.find_tropopause import find_tropopause
+from janus.modules.set_stratosphere import set_stratosphere
+from janus.utils.GeneralAdiabat import general_adiabat
 
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 
@@ -273,7 +273,7 @@ def test_natural_sort_and_clean_output_dir(tmp_path):
     assert (tmp_path / 'star.sf').exists()
 
 
-def _write_inputs(atm, tmp_path, monkeypatch, **options):
+def _write_inputs(atm, tmp_path, monkeypatch, recalc=False, **options):
     """Stop at the first radiation call so the real input files remain available."""
     monkeypatch.chdir(tmp_path)
     for name in ('star.sf', 'star.sf_k'):
@@ -281,40 +281,64 @@ def _write_inputs(atm, tmp_path, monkeypatch, **options):
     run = MagicMock(side_effect=InterruptedError('inputs written'))
     monkeypatch.setattr(jus.subprocess, 'run', run)
     with pytest.raises(InterruptedError, match='inputs written'):
-        jus.radCompSoc(atm, {'output': str(tmp_path) + '/'}, **options)
+        jus.radCompSoc(atm, {'output': str(tmp_path) + '/'}, recalc=recalc, **options)
     assert run.call_args.args[0][0] == 'Cl_run_cdf'
 
 
 @pytest.mark.physics_invariant
-@pytest.mark.parametrize('name', ['q', 'n2'])
-@pytest.mark.parametrize('recalc', [False, True], ids=['surface-trial', 'cold-trap'])
-def test_gas_profiles_follow_the_current_column(tmp_path, monkeypatch, name, recalc):
-    """Each trial and each stratosphere update must replace the first gas profile."""
+def test_gas_profiles_follow_the_pressure_grid(tmp_path, monkeypatch):
+    """Mass fractions close at each level after both composition and pressure change."""
     atm = _stub_atm()
-    _write_inputs(atm, tmp_path, monkeypatch, recalc=False)
-    with jus.net.Dataset('profile.' + name) as ds:
-        first = ds[name][:, 0, 0]
-
-    if not recalc:
-        atm.p *= 0.8
+    _write_inputs(atm, tmp_path, monkeypatch)
+    atm.p *= 0.8
     water = np.linspace(0.3, 0.001, NL)
     atm.x_gas = {'H2O': water, 'N2': 1 - water}
     masses = {g: x * jus.phys.molar_mass[g] for g, x in atm.x_gas.items()}
     atm.mu = sum(masses.values())
-    _write_inputs(atm, tmp_path, monkeypatch, recalc=recalc)
-    gas = 'H2O' if name == 'q' else 'N2'
-    expected = (masses[gas] / atm.mu)[::-1].astype('f4')
-    assert not np.allclose(first, expected)
-    with jus.net.Dataset('profile.' + name) as ds:
-        np.testing.assert_array_equal(ds['plev'][:], atm.p[::-1].astype('f4'))
-        np.testing.assert_array_equal(ds[name][:, 0, 0], expected)
+    _write_inputs(atm, tmp_path, monkeypatch)
+    total = np.zeros(NL)
+    for gas, name in [('H2O', 'q'), ('N2', 'n2')]:
+        with jus.net.Dataset('profile.' + name) as ds:
+            np.testing.assert_array_equal(ds['plev'][:], atm.p[::-1].astype('f4'))
+            fraction = ds[name][:, 0, 0]
+            np.testing.assert_array_equal(fraction, (masses[gas] / atm.mu)[::-1].astype('f4'))
+            total += fraction
+    np.testing.assert_allclose(total, 1, rtol=np.finfo('f4').eps)
+
+
+@pytest.mark.physics_invariant
+def test_cold_trap_updates_water_input(tmp_path, monkeypatch):
+    """The uppermost water mass fraction follows the prescribed stratosphere."""
+    atm = jus.atmos(
+        1800.0,
+        1e7,
+        1.0,
+        6.371e6,
+        5.972e24,
+        np.array([1.0, 2.0, 3.0, 4.0]),
+        vol_mixing={'H2O': 0.30, 'CO2': 0.60, 'N2': 0.10},
+        req_levels=50,
+        trppT=250.0,
+    )
+    atm.instellation = 1361.0
+    atm = general_adiabat(atm)
+    _write_inputs(atm, tmp_path, monkeypatch)
+    with jus.net.Dataset('profile.q') as ds:
+        first = ds['q'][0, 0, 0]
+    atm = set_stratosphere(find_tropopause(atm, dynamic=False, verbose=False))
+    assert atm.trppidx > 0
+    expected = jus.phys.molar_mass['H2O'] * atm.x_gas['H2O'][0] / atm.mu[0]
+    assert not np.isclose(first, expected)
+    _write_inputs(atm, tmp_path, monkeypatch, recalc=True)
+    with jus.net.Dataset('profile.q') as ds:
+        assert ds['q'][0, 0, 0] == pytest.approx(expected, rel=float(np.finfo('f4').eps))
 
 
 @pytest.mark.parametrize('remove', [False, True], ids=['zero', 'absent'])
 def test_gas_file_disappears_with_species(tmp_path, monkeypatch, remove):
     """A pure steam trial must not inherit nitrogen from a mixed column."""
     atm = _stub_atm()
-    _write_inputs(atm, tmp_path, monkeypatch, recalc=False)
+    _write_inputs(atm, tmp_path, monkeypatch)
     nitrogen = tmp_path / 'profile.n2'
     assert nitrogen.is_file()
     unrelated = tmp_path / 'profile.notes'
@@ -325,8 +349,82 @@ def test_gas_file_disappears_with_species(tmp_path, monkeypatch, remove):
         del atm.vol_list['N2'], atm.x_gas['N2']
     else:
         atm.x_gas['N2'][:] = 0
-    _write_inputs(atm, tmp_path, monkeypatch, recalc=False, rewrite_gas=True)
+    _write_inputs(atm, tmp_path, monkeypatch)
     assert not nitrogen.exists()
     assert unrelated.read_text() == 'keep'
     with jus.net.Dataset('profile.q') as ds:
         np.testing.assert_array_equal(ds['q'][:, 0, 0], np.ones(NL))
+
+
+def test_optional_absorbers(tmp_path, monkeypatch):
+    """Each supported gas has its own mass fraction file, including helium."""
+    gases = 'CO2 O3 N2O CO CH4 O2 NO SO2 NO2 NH3 HNO3 N2 H2 He OCS'.split()
+    atm = _stub_atm()
+    atm.x_gas = {g: np.full(NL, 0.01) for g in gases}
+    atm.x_gas['H2O'] = np.full(NL, 1 - len(gases) * 0.01)
+    atm.vol_list = dict.fromkeys(atm.x_gas, 1)
+    atm.mu = sum(x * jus.phys.molar_mass[g] for g, x in atm.x_gas.items())
+    _write_inputs(atm, tmp_path, monkeypatch)
+    for gas in gases:
+        name = gas.lower()
+        with jus.net.Dataset('profile.' + name) as ds:
+            assert ds[name].units == 'kg/kg'
+            assert ds[name].title == gas
+            expected = 0.01 * jus.phys.molar_mass[gas] / atm.mu
+            np.testing.assert_allclose(ds[name][:, 0, 0], expected, rtol=np.finfo('f4').eps)
+
+
+def test_trace_absorber_cutoff(tmp_path, monkeypatch):
+    """Retain a trace gas if any level exceeds the mass fraction cutoff."""
+    atm = _stub_atm()
+    atm.x_gas['H2O'][:] = 1
+    atm.mu[:] = jus.phys.molar_mass['H2O']
+    ratio = jus.phys.molar_mass['N2'] / atm.mu[1]
+    atm.x_gas['N2'][:] = 0
+    atm.x_gas['N2'][1] = 2e-30 / ratio
+    _write_inputs(atm, tmp_path, monkeypatch)
+    with jus.net.Dataset('profile.n2') as ds:
+        assert ds['n2'][-2, 0, 0] == pytest.approx(2e-30, rel=1e-7, abs=0)
+    atm.x_gas['N2'][1] = 1e-30 / ratio
+    _write_inputs(atm, tmp_path, monkeypatch)
+    assert not (tmp_path / 'profile.n2').exists()
+
+
+@pytest.mark.parametrize(
+    'field,value',
+    [
+        ('N2', np.nan),
+        ('H2O', np.inf),
+        ('mu', np.nan),
+        ('mu', np.inf),
+        ('mu', 0),
+        ('mu', -1),
+    ],
+)
+def test_invalid_column_preserves_profiles(tmp_path, monkeypatch, field, value):
+    """Reject an invalid level before replacing or deleting any gas input."""
+    atm = _stub_atm()
+    _write_inputs(atm, tmp_path, monkeypatch)
+    files = [tmp_path / name for name in ('profile.q', 'profile.n2')]
+    before = [f.read_bytes() for f in files]
+    atm.x_gas['H2O'][0] = 0.02
+    array = atm.mu if field == 'mu' else atm.x_gas[field]
+    array[1] = value
+    with pytest.raises(ValueError, match='mixing ratio|molar mass'):
+        jus.radCompSoc(atm, {'output': str(tmp_path) + '/'}, recalc=False)
+    assert [f.read_bytes() for f in files] == before
+
+
+def test_rayleigh_spectrum_rebuild(tmp_path, monkeypatch):
+    """A forced Rayleigh update uses the current surface mole fractions."""
+    add = MagicMock()
+    monkeypatch.setattr(jus.RayleighSpectrum, 'rayleigh_coeff_adder', add)
+    atm = _stub_atm()
+    _write_inputs(atm, tmp_path, monkeypatch, rscatter=True)
+    add.assert_called_once()
+    atm.x_gas['H2O'][-1], atm.x_gas['N2'][-1] = 0.3, 0.7
+    _write_inputs(atm, tmp_path, monkeypatch, rscatter=True, rewrite_gas=True)
+    assert add.call_count == 2
+    args = add.call_args.kwargs
+    ratios = dict(zip(args['species_list'], args['mixing_ratio_list'], strict=True))
+    assert ratios == pytest.approx({'h2o': 0.3, 'n2': 0.7})
