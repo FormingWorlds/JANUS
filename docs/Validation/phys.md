@@ -35,7 +35,7 @@ At $T_0=273.16$ K the exponent vanishes and the pressure must equal 611 Pa. With
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps.svg#only-light){ width="80%" }
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The line is `satvps` with the inputs of the test ($T_0$ = 273.16 K, $e_0$ = 611 Pa, 18 g/mol, 2.5e6 J/kg) and gives context. The grey band is the 10 to 100 Pa guard. At $T_0$ the code value (circle) must equal $e_0$ (square) to a relative 1e-12. At 30 K below $T_0$ it must be 53.02 Pa to 1 % (square with error bar) and lie in the grey band. At 30 K above $T_0$ it must lie above $e_0$. A pass means that all 3 circles meet these conditions.
+**How to read the plot.** The line is `satvps` with the inputs of the test ($T_0$ = 273.16 K, $e_0$ = 611 Pa, 18 g/mol, 2.5e6 J/kg) and gives context. The grey band is the 10 to 100 Pa guard. At $T_0$ the code value (circle) must equal $e_0$ (square) to a relative 1e-12. At 30 K below $T_0$ it must be 53.02 Pa to 1 % (square with error bar) and lie in the grey band. At 30 K above $T_0$ it must lie above $e_0$. The test checks the tolerances numerically. The error bars can be smaller than the symbols.
 
 ??? info "Test details"
     - Reference: Clausius-Clapeyron reference identity plus an off-reference exponent (analytical limit).
@@ -61,14 +61,14 @@ Here $T$ is the temperature in K and $T_s=373.16$ K is the steam point. The pres
 
 The test checks that pressure lies between 100000 and 102000 Pa at the steam point and rises from 363.16 to 383.16 K.
 
-**How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere, 0.4 Pa (4 ppm) below the present standard atmosphere of 101325 Pa. The test asserts this published value; the range check around one atmosphere is a second guard.
+**How we know the right answer.** List (1968)[^cite-list1968] gives the formula in the Smithsonian Meteorological Tables (Eq. 1 on p. 350). The base pressure at the steam point is 1013.246 mb, or 101324.6 Pa. This is 0.4 Pa (about 4 ppm) below the standard atmosphere of 101325 Pa. The test uses the published base pressure and also checks the range around one atmosphere.
 
 **Why it matters.** A unit error would change the boiling pressure by a factor of ten for direct users of `satvpw`. This test calls only `satvpw`. It does not exercise the ice formula `satvpi` or the blend `satvpg`.
 
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw.svg#only-light){ width="80%" }
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The line is `satvpw` from 355 to 390 K and gives context. The test asserts the code value at 373.16 K (circle) against 101324.6 Pa (square, with its error bar of relative 1e-9, too small to see). The 2 triangles are the values 10 K below and above; the lower one must lie below the circle and the upper one above it. A pass means that the circle sits in the square and lies between the triangles.
+**How to read the plot.** The line is `satvpw` from 355 to 390 K and gives context. The test asserts the code value at 373.16 K (circle) against 101324.6 Pa (square, with its error bar of relative 1e-9, too small to see). The 2 triangles are the values 10 K below and above; the lower one must lie below the circle and the upper one above it. The test checks the difference at the steam point numerically.
 
 ??? info "Test details"
     - Reference: Smithsonian Meteorological Tables, List (1968), Eq. 1 on p. 350 (published benchmark).
@@ -78,11 +78,11 @@ The test checks that pressure lies between 100000 and 102000 Pa at the steam poi
 
 ## Saturation pressure of liquid water at 0 and 40 °C
 
-**Why this check exists.** The 4 terms $a$ to $d$ of the Goff-Gratch formula are zero at the steam point, so a dropped correction term $c$ or $d$, or a flipped sign in it, does not change the value there and the steam-point check cannot see it. Such a fault changes the pressure below 100 °C by up to a few percent.
+**Why this check exists.** The 4 terms $a$ to $d$ of the Goff-Gratch formula vanish at the steam point. Omitting $c$ or $d$ or changing its sign leaves that pressure unchanged. A check below 100 °C can reveal the error.
 
 **What it tests.** The test compares `satvpw` with 2 values of Table 94 of the Smithsonian Meteorological Tables, the saturation vapour pressure over water: 6.1078 mb at 0 °C and 73.777 mb at 40 °C (p. 352). The tables set the ice point (0 °C) at 273.16 K, so the test evaluates `satvpw` at 273.16 K and 313.16 K. The code gives 6.107798 mb and 73.777418 mb.
 
-**How we know the right answer.** List (1968)[^cite-list1968] computes the values of Table 94 for each half degree from Eq. 1 on p. 350, except a few values above 100 °C. The values between the half degrees are interpolated; 0 and 40 °C are half-degree values, so they come from Eq. 1 directly. These printed values are independent of the code.
+**How we know the right answer.** List (1968)[^cite-list1968] computes the values of Table 94 for each half degree from Eq. 1 on p. 350, except a few values above 100 °C. Both 0 and 40 °C fall on this grid. Their values come directly from Eq. 1 without interpolation. These printed values are independent of the code.
 
 A printed value is rounded, so it can differ from Eq. 1 by up to half a unit of its last digit. A comparison of 24 printed values (0 °C and 28 to 50 °C) with Eq. 1 finds one, at 35 °C, that lies 1.07 half units away, more than rounding alone gives. The test therefore allows 1 unit of the last digit, not half a unit: 1e-4 mb at 0 °C and 1e-3 mb at 40 °C, a relative 1.6e-5 and 1.4e-5. A wrong term misses the 0 °C value by much more:
 

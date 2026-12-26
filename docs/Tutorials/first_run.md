@@ -12,7 +12,10 @@ temperature for a pure steam atmosphere. The plot compares the JANUS curve with
 
 `examples/demo_runaway_greenhouse.py` sets a pure H₂O atmosphere
 to 20 surface temperatures from 200 K to 2800 K. At each temperature it computes the OLR with a moist temperature profile and SOCRATES radiative transfer. The result is the classic **runaway greenhouse curve**.
-The plot compares it with 4 published curves, each digitised from a figure.
+
+A runaway greenhouse can occur when a planet absorbs more stellar energy than its atmosphere can radiate to space. This example prescribes the surface temperatures. It does not predict the orbital distance at which a runaway starts.
+
+The plot compares the JANUS curve with 4 published curves, each digitised from a figure.
 
 - Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013] and Hamano et al. (2015)[^cite-hamano2015]:
   all 3 are digitised from Fig. 12a of Hamano et al. (2015).
@@ -44,7 +47,7 @@ The horizontal axis gives surface temperature. The vertical axis gives the therm
 **The rise.** At higher surface temperatures the outgoing flux rises steeply. The temperature at the surface alone cannot tell you whether water still condenses higher in the atmosphere.
 
 **Comparison with published curves.** The [regression test](../Validation/solve_pt.md) uses a stored JANUS value of 279.0 W/m² at the sampled temperature of 1705.3 K. Linear interpolation of the comparison files gives 278.8 W/m² for Hamano et al. (2015) and 274.3 W/m² for Selsis et al. (2023).
-Where the OLR rises again, the published curves separate: at 2200 K they give 416 W/m² (Hamano) and 604 W/m² (Selsis).
+At 2200 K the curves separate. Interpolation in the comparison files gives about 420 W/m² for Hamano and 604 W/m² for Selsis. The Selsis value exceeds the vertical limit of the plot.
 The curve of Hamano et al. (2015) also lies apart from that of Goldblatt et al. (2013) in this part.
 Hamano et al. (2015) discuss this gap with their Fig. 12.
 They name differences in the treatment of the water vapour continuum absorption as its probable cause.
@@ -66,7 +69,9 @@ Open `output/inst_3000K.pdf` for the summary and `output/data_3000K.csv` for the
 ## 5. Next steps
 
 - Change `vol_mixing` in `examples/demo_runaway_greenhouse.py` to add CO₂ or N₂. JANUS normalises the mole fractions. Save the first plot outside `output/` before you repeat the run, then compare the curves.
-- To sample different orbital distances, edit the endpoints of `r_arr` in `examples/demo_instellation.py`. Keep seven samples because the loop runs seven times. In the greenhouse example, `mean_distance` in [config_runaway.toml](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) sets the incident stellar flux. A larger distance reduces the incident flux. The surface temperatures in that example stay fixed.
+- To sample different orbital distances, edit the endpoints of `r_arr` in `examples/demo_instellation.py`. Keep seven samples because the loop runs seven times.
+
+In the greenhouse example, `mean_distance` in [config_runaway.toml](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) sets the incident stellar flux. A larger distance reduces the incident flux. The plot shows the upward thermal flux at the top of the atmosphere for prescribed surface temperatures.
 - See the [physical model](../Explanations/model.md) for the equations.
 
 [^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Habitable Zones around Main-sequence Stars: New Estimates](https://doi.org/10.1088/0004-637X/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).

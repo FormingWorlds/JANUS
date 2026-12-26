@@ -2,13 +2,13 @@
 
 ## What this page checks
 
-A dry adiabat describes the temperature of a gas parcel that moves without heat exchange or condensation. This page checks the starting profile for the optional dry calculation. An error there changes the temperatures supplied to the radiation calculation. We check the profile against the conservation of potential temperature. The plot shows where a constant temperature would fail this check. The details box gives the test and tolerance.
+A dry adiabat describes the temperature of a gas parcel that moves without heat exchange or condensation. This page checks the starting profile for the optional dry calculation. An error there changes the temperatures supplied to the radiation calculation. We check that the potential temperature $\theta$ stays constant. Here $\theta$ is the temperature the parcel would reach if it moved adiabatically to the surface pressure $p_s$. The plot shows where a constant temperature would fail this check. The details box gives the test and tolerance.
 
 ## Constant potential temperature along a dry adiabat
 
 **Why this check exists.** A profile that is not an adiabat can still look plausible. An isothermal column, for example from a missing adiabat step, gives a wrong temperature at every level without an error message.
 
-**What it tests.** The potential temperature $\theta$ is the temperature a parcel would reach if moved adiabatically to the surface pressure $p_s$. For an ideal gas with constant heat capacity,
+**What it tests.** For an ideal gas with constant heat capacity,
 
 $$\theta=T(p_s/p)^{R/c_p}.$$
 

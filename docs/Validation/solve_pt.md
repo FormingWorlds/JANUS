@@ -2,9 +2,9 @@
 
 ## What this page checks
 
-JANUS computes the radiative fluxes that set the cooling rate of a planet. `RadConvEqm` uses a prescribed surface temperature here. `MCPA_CBL` finds the temperature that balances conduction and radiation.
+The function `RadConvEqm` calculates the outgoing radiation for a prescribed surface temperature. The function `MCPA_CBL` finds the surface temperature that balances conduction and radiation.
 
-The plots compare the results with stored JANUS outputs. These tests detect changes larger than the tolerances in the details boxes. They cannot detect errors common to both calculations.
+The plots compare the results with stored JANUS outputs. These tests detect changes larger than the tolerances in the details boxes. An error shared by the stored and current calculations can pass both tests.
 
 Both commands require the [development installation](../How-to/installation.md), a compiled SOCRATES tree, the Oak spectral file and the named solar spectrum. The tests use MORS to obtain the Baraffe stellar tracks. Without MORS, pytest skips both modules.
 
@@ -16,7 +16,7 @@ Both commands require the [development installation](../How-to/installation.md),
 
 The test reads outgoing longwave radiation (OLR) from `atm_moist.LW_flux_up[0]` at the top of a pure steam column. It uses surface temperatures of 200, 1705.3 and 2800 K. A check for finite flux rejects undefined values. A separate positivity check rejects zero and negative fluxes.
 
-**How we know the right answer.** The numerical references come from JANUS with SOCRATES 2607.3. Nakajima et al. (1992)[^cite-nakajima1992] and Goldblatt et al. (2013)[^cite-goldblatt2013] describe the radiation limit that gives the curve its plateau. The test compares with the stored model values. The [first run](../Tutorials/first_run.md) shows the shape of the curve between the test points.
+**How we know the right answer.** The numerical references come from JANUS with SOCRATES 2607.3. Nakajima et al. (1992)[^cite-nakajima1992] and Goldblatt et al. (2013)[^cite-goldblatt2013] describe the radiation limit that gives the curve its plateau. The test compares with the stored model values. The [first run](../Tutorials/first_run.md) shows the curve up to 2700 K and 500 W/m². The sample at 2800 K lies outside that plot.
 
 **Why it matters.** The outgoing flux controls how much heat a steam atmosphere can lose at a given surface temperature.
 
@@ -31,7 +31,7 @@ The test reads outgoing longwave radiation (OLR) from `atm_moist.LW_flux_up[0]` 
 
 **How to read the plot.** The horizontal axis gives surface temperature in K. The vertical axis gives OLR in W/m² on a logarithmic scale. The grey squares mark 90.74, 279.03 and 6583.90 W/m². In each plot the larger square identifies the case under test. The result circle must coincide with it. The relative tolerance of 1e-5 is too small to see.
 
-**Known limit.** The three samples cannot establish the shape of the entire curve. The test skips the temperatures in the commented rows. This test exercises neither the dry adiabat nor the separate moist adjustment routine.
+**Known limit.** The three samples cannot establish the shape of the entire curve. This test exercises neither the dry adiabat nor the separate moist adjustment routine.
 
 ??? info "Test details"
     - Reference: stored OLR along the pure-steam runaway-greenhouse curve (regression pin of the JANUS + SOCRATES pipeline, at the SOCRATES version in `tests/helpers/__init__.py`): 90.7448, 279.030 and 6583.90 W/m$^2$ at 200, 1705.3 and 2800 K.
@@ -43,7 +43,7 @@ The test reads outgoing longwave radiation (OLR) from `atm_moist.LW_flux_up[0]` 
 
 **Why this check exists.** `MCPA_CBL` finds the surface temperature at which conduction through a surface layer balances the net atmospheric flux. An error in the incident stellar flux can change this temperature.
 
-**What it tests.** The test uses a steam atmosphere at 0.3 and 1.4 astronomical units (au) from the star. It sets the tropopause temperature before the solve. The solver returns one atmosphere object. The test checks that both temperatures are positive and that all five values are finite.
+**What it tests.** The test uses a steam atmosphere at 0.3 and 1.4 astronomical units (au) from the star. It sets the tropopause temperature before the solve. The solver returns one atmosphere object. The test checks that both temperatures are positive and that all five values are finite. It then compares each value with the table below.
 
 | Quantity | Field | Unit | 0.3 au | 1.4 au |
 | --- | --- | --- | ---: | ---: |
@@ -65,7 +65,7 @@ The test reads outgoing longwave radiation (OLR) from `atm_moist.LW_flux_up[0]` 
 
 **How to read the plot.** There is one plot for each of the 2 orbital distances, 0.3 and 1.4 au. Each mark is one of the 5 quantities divided by its stored value. SW down, LW up and net are the downward shortwave, upward longwave and net fluxes at the top of the atmosphere. Ts is the surface temperature and T trop the tropopause temperature. The test asserts each to a relative 1e-5, too small to see on this axis. A pass means that every mark lies on the dotted line at 1.
 
-**Known limit.** The test compares both distances with stored model outputs. It skips the distances in the commented rows. It does not test the law for the tropopause temperature independently. The third solver, `MCPA`, has a unit test with a mock in `tests/modules/test_solve_pt.py` and no stored SOCRATES result.
+**Known limit.** The test compares both distances with stored model outputs. It does not test the law for the tropopause temperature independently. The third solver, `MCPA`, has a unit test with a mock in `tests/modules/test_solve_pt.py` and no stored SOCRATES result.
 
 ??? info "Test details"
     - Reference: stored top-of-atmosphere fluxes, surface temperature and tropopause temperature at 0.3 and 1.4 au (regression pin of the JANUS + SOCRATES pipeline, at the SOCRATES version in `tests/helpers/__init__.py`).

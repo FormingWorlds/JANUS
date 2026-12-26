@@ -20,7 +20,7 @@ Open the address in the terminal. The preview updates as you edit the pages.
     zensical serve -a 127.0.0.1:8001
     ```
 
-For a preview on a remote server, use SSH local port forwarding. For example, set `LocalForward 4000 localhost:8000` for that host in your SSH client. Connect to the server, start the preview on port 8000 and open `http://localhost:4000` on your computer.
+For a preview on a remote server, use SSH local port forwarding. For example, set `LocalForward 4000 localhost:8000` in the `Host` section for that server in `~/.ssh/config` on your computer. Connect to the server, start the preview on port 8000 and open `http://localhost:4000` on your computer.
 
 ## Documentation structure
 

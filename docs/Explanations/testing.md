@@ -46,9 +46,9 @@ A physical invariant is a relation that must hold for the chosen input. Mark the
 
 A `reference_pinned` test compares the result with a specified value or relation. The reference can come from measurements, an analytical solution or a second implementation. The solver tests use stored outputs to detect changes.
 
-`RadConvEqm` builds a moist column at the supplied surface temperature. `MCPA_CBL` finds the surface temperature that balances conduction and radiation. Neither comparison with stored outputs establishes that the atmospheric model describes a particular planet.
+The [solver tests](../Validation/solve_pt.md) compare fluxes and temperatures with stored JANUS results. They cannot establish whether the model describes a particular planet.
 
-The table lists selected tests. Use the collection command in the [test guide](../How-to/test.md) for the full list. The heat capacity comparison calls `cpv('H2O', T, 'T-dependent')` explicitly to select the Shomate fit.
+The table lists selected tests. Use the collection command in the [test guide](../How-to/test.md) for the full list. The [heat capacity test](../Validation/cp_funcs.md) selects the Shomate fit for water vapour.
 
 | Source | Anchor | Test |
 |---|---|---|

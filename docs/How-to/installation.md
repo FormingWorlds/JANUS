@@ -4,13 +4,13 @@ For a coupled simulation use the [PROTEUS installation guide](https://proteus-fr
 
 ## Prerequisites
 
-Use a dedicated Python environment with Python 3.11 or later and pip. The build needs Git, Bash, `make`, an SSH client, C and Fortran compilers, the NetCDF tools and the NetCDF Fortran library with its development files.
+Use a dedicated Python environment with Python 3.11 or later and pip. The build needs Git, Bash, `make`, C and Fortran compilers, the NetCDF tools and the NetCDF Fortran library with its development files.
 
 - On Ubuntu or Debian, check for `git`, `make`, `gcc`, `gfortran`, `netcdf-bin` and `libnetcdff-dev`.
 - On macOS, Homebrew provides `git`, `gcc`, `netcdf` and `netcdf-fortran`.
 
 !!! warning "Check realpath on macOS"
-    The build script calls `realpath` before it creates the destination. If the macOS command rejects a missing directory, use GNU `realpath`. The [Homebrew Coreutils page](https://formulae.brew.sh/formula/coreutils) shows how to put its `gnubin` directory first in `PATH`. The script refuses an empty directory that you create yourself.
+    The build script calls `realpath` before it creates the destination. If the macOS command rejects a missing directory, use GNU `realpath`. The [Homebrew Coreutils page](https://formulae.brew.sh/formula/coreutils) shows how to put its `gnubin` directory first in `PATH`. Leave the destination absent. The script expects an existing directory to contain a SOCRATES checkout and rejects an empty one.
 
 ## 1. Get the code
 
@@ -55,7 +55,9 @@ janus download stellar
 
 The first download fetches Dayspring and Frostflow with 256 bands each and Oak with 318 bands. The second fetches the named stellar spectra. The data occupy versioned directories, for example `atmos_clim/spectral_files/oak/318/r<record-id>` below `FWL_DATA`.
 
-To see the groups and band counts in the shared manifest, run `fwl-io list` and look for `atmos_clim.spectral_files`. Select a group with `-n` and a band count with `-b`. For example, `janus download spectral -n Oak -b 318` fetches only Oak.
+To see the groups and band counts in the shared manifest, run `fwl-io list` and look for `atmos_clim.spectral_files`. Select a group with `-n` and a band count with `-b`. For example, select the 48-band Dayspring file with `-n Dayspring -b 48`. Oak has only one band count (318).
+
+If your data use the old directory layout, run `fwl-io relocate --dry-run` to see which files qualify for relocation. This command moves no files.
 
 ## 5. Check the installation
 

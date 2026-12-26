@@ -21,7 +21,7 @@ pytest tests/utils/test_phys.py
 pytest tests/modules/test_dry_adiabat_setup.py::test_dry_adiabat_conserves_potential_temperature
 ```
 
-Use the `-m` option to select a tier. Start with `unit` for the fastest tests. The `smoke` tests run short calculations with SOCRATES.
+Use `pytest --collect-only -q -m unit` to list the unit tests. Omit `--collect-only` to run them. The `smoke` tests use SOCRATES `prep_spec` to insert a stellar spectrum and check how JANUS handles an error. They do not calculate radiative fluxes.
 
 The pull request workflow fetches Oak through fwl-io, the data download library. Use this command for the same selection and minimum coverage.
 
