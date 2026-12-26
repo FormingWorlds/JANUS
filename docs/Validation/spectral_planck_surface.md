@@ -2,27 +2,31 @@
 
 ## What this page checks
 
-This page checks the thermal emission of the planet surface, summed over spectral bands. If it is wrong, a direct user of `surf_Planck_nu` gets a wrong surface flux. `surf_Planck_nu` in `janus.modules.spectral_planck_surface` fills each band with the Planck emission at the surface temperature. Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance. The case below says why the check exists, what it tests, how we know the right answer and why it matters. A box "Test details" ends the case.
+A hot surface emits thermal radiation across a range of wavelengths. The function `surf_Planck_nu` estimates the outgoing flux in each spectral band. The test compares the sum with the Stefan-Boltzmann law, which gives the total emission of a blackbody. The plot shows the comparison at two temperatures. The details box gives the tolerances.
 
 ## Band-integrated surface flux and the Stefan-Boltzmann law
 
 **Why this check exists.** The surface flux is a sum over bands of a Planck emission with an albedo factor. A wrong band weight or a wrong temperature power gives a wrong flux without an error message.
 
-**What it tests.** The routine fills each band with the Planck emission at the surface temperature $T_s$. It weights the emission by $(1 - a)$, with $a$ the surface albedo, and multiplies it by $\pi$ and by the band width divided by 1000 (a unit conversion). Summed over a grid that spans the thermal range, the band fluxes must give the Stefan-Boltzmann result $F = (1 - a) \sigma T_s^4$, with $\sigma$ = 5.670374419e-8 W m$^{-2}$ K$^{-4}$. The test uses 60000 bands from 1 to 30000 cm$^{-1}$ (wavenumber), $T_s$ = 1500 K and albedo 0. Halving $T_s$ must lower the flux by $2^4 = 16$.
+**What it tests.** The input `atm` supplies surface temperature `ts` in K, dimensionless surface albedo `albedo_s`, band centres `band_centres` and widths `band_widths`. Both spectral arrays must use wavenumber in cm$^{-1}$, the reciprocal of wavelength in centimetres. An `atmos` column built from `ReadBandEdges` stores centres and widths in nm. Passing these values directly gives an incorrect flux. Convert each wavelength edge $\lambda$ in nm to $10^7/\lambda$ in cm$^{-1}$. Use the midpoint and absolute difference of each pair of converted edges for the centre and width.
 
-**How we know the right answer.** The integral of the Planck function over all frequencies is the Stefan-Boltzmann law. The quartic scaling tells the right law apart: a linearised or cubic emission law could match at one temperature but fails the ratio.
+For each band, the function evaluates the Planck radiance at the band centre and multiplies by the width. The factor $\pi$ integrates isotropic radiance over the outward hemisphere with the projected area weight. The function multiplies by $1-a$ for albedo $a$ and divides by 1000 to convert erg/(cm² s) to W/m².
 
-**Why it matters.** `surf_Planck_nu` is a standalone helper: no module under `src/janus` calls it, and `plot_flux_balance` only imports it.
+The test uses 60000 wavenumbers from 1 to 30000 cm$^{-1}$. Zero albedo gives a blackbody. At surface temperature $T_s=1500$ K the sum must match $\sigma T_s^4$, with $\sigma=5.670374419\times10^{-8}$ W m$^{-2}$ K$^{-4}$.
+
+**How we know the right answer.** Integrating Planck's law over the spectrum gives the Stefan-Boltzmann law. The test divides the flux at 1500 K by the flux at 750 K. The expected ratio is $(1500/750)^4=16$. A cubic law would give 8.
+
+**Why it matters.** The solver tests run SOCRATES and do not call this helper. The unit test checks the band weights and temperature dependence for direct users.
 
 ![Band-summed surface flux against surface temperature with the Stefan-Boltzmann law](../assets/validation/janus_spectral_stefan_boltzmann.svg#only-light){ width="80%" }
 ![Band-summed surface flux against surface temperature with the Stefan-Boltzmann law](../assets/validation/janus_spectral_stefan_boltzmann_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** The line is $(1-a)\,\sigma T^4$, the flux of a grey surface with albedo $a$, and gives context. The marks are the band sums of `surf_Planck_nu` at 1500 K and 750 K. The test asserts the sum at 1500 K against the Stefan-Boltzmann value (square); the tolerance, a relative 2e-3, is too small to see. It asserts the sum at 750 K only through the ratio of the 2 sums, which must be 16 to within 1 %. A pass means that the mark at 1500 K sits in the square and is 16 times the mark at 750 K.
+**How to read the plot.** The horizontal axis gives surface temperature in K. The vertical axis gives flux in W/m² on a logarithmic scale. The circles show band sums. The square and its error bar show the analytical value and tolerance at 1500 K. The hot circle must lie within that interval. The ratio of the two circles must agree with 16 to within 1%.
 
 **Known limit.** The test runs with albedo 0, so it does not check the albedo factor; the companion test does. The test grid is a uniform fine grid, not the band grid of a SOCRATES spectral file.
 
 ??? info "Test details"
-    - Reference: Stefan-Boltzmann law, grey black-body flux (analytical limit).
+    - Reference: Stefan-Boltzmann law for a blackbody (analytical limit).
     - Tolerance: relative 2e-3 on the band-integrated flux; relative 1e-2 on the flux ratio of 16 between $T_s$ and $T_s / 2$.
     - Test id: `tests/modules/test_spectral_planck_surface.py::test_band_integrated_surface_flux_matches_stefan_boltzmann`
     - Command: `pytest tests/modules/test_spectral_planck_surface.py::test_band_integrated_surface_flux_matches_stefan_boltzmann`

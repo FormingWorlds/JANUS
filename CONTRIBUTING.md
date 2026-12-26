@@ -2,59 +2,51 @@
 
 ## Development
 
+Start with the [standalone installation](https://proteus-framework.org/JANUS/How-to/installation.html). Use a dedicated Python environment and run the commands below from the repository root.
+
 ### Building the documentation
 
-The documentation is written in [markdown](https://www.markdownguide.org/basic-syntax/), and uses [mkdocs](https://www.mkdocs.org/) to generate the pages.
+Edit the [Markdown sources](https://github.com/FormingWorlds/JANUS/tree/main/docs). Add new pages under `nav` in [mkdocs.yml](https://github.com/FormingWorlds/JANUS/blob/main/mkdocs.yml).
 
-To build the documentation for yourself:
-
-```console
-pip install -e .[docs]
-mkdocs serve
+```bash
+python -m pip install -e ".[docs]"
+zensical build --clean
+zensical serve
 ```
 
-You can find the documentation source in the [docs](https://github.com/FormingWorlds/JANUS/tree/main/docs) directory.
-If you are adding new pages, make sure to update the listing in the [`mkdocs.yml`](https://github.com/FormingWorlds/JANUS/blob/main/mkdocs.yml) under the `nav` entry.
-
-The documentation is hosted on [PROTEUS FRAMEWORK](https://proteus-framework.org/PROTEUS/JANUS).
+Open the address in the terminal. Check the rendered page against the [published JANUS documentation](https://proteus-framework.org/JANUS/).
 
 ### Running tests
 
-JANUS uses [pytest](https://docs.pytest.org/en/latest/) to run the tests. You can run the tests for yourself using:
+Install the `develop` extra and set `RAD_DIR` to the absolute path of a compiled SOCRATES tree before you collect tests. Follow the [test guide](https://proteus-framework.org/JANUS/How-to/test.html) for the Oak spectral data, the pull request selection and coverage. A bare pytest run also selects the integration tests.
 
-```console
-pytest
+Run the structural and test quality checks that the pull request workflow requires.
+
+```bash
+bash tools/validate_test_structure.sh
+python tools/check_test_quality.py --check
 ```
 
-To check coverage:
+Check the Python style locally. Keep unrelated formatting changes out of your contribution.
 
-```console
-coverage run -m pytest
-coverage report  # to output to terminal
-coverage html    # to generate html report
+```bash
+ruff check src/ tests/
+ruff format --check src/ tests/
 ```
-
 
 ### Making a release
 
-The versioning scheme we use is [CalVer](https://calver.org/).
+JANUS uses [calendar versions](https://calver.org/) with an optional patch number.
 
-0. Update requirements files:
+1. Preview the next release in a clean checkout.
 
-```console
-python tools/generate_requirements_txt.py
-pip-compile -o requirements_full.txt pyproject.toml
-```
+    ```bash
+    bump-my-version bump release --dry-run --verbose
+    ```
 
-1. Bump the version (`release`/`patch`) as needed
+2. Use the `release` part for a new date or `patch` for another release on the same date. Apply the chosen change without the dry run option.
+3. Check both version fields in `pyproject.toml`. Update `__version__` in `src/janus/__init__.py` and the version and release date in `CITATION.cff` separately.
+4. Commit the matching versions and submit the changes for review.
+5. After the merge, create a [GitHub release](https://github.com/FormingWorlds/JANUS/releases) with the same version as the tag.
 
-```console
-bump-my-version bump release
-# 24.06.26
-```
-
-2. Commit and push your changes.
-
-3. Make a new [release](https://github.com/FormingWorlds/JANUS/releases). Make sure to set the tag to the specified version, e.g. `24.06.26`.
-
-4. The [upload to pypi](https://pypi.org/project/fwl-janus) is triggered when a release is published and handled by [this workflow](https://github.com/FormingWorlds/JANUS/actions/workflows/publish.yaml).
+Publication of the release starts the [PyPI workflow](https://github.com/FormingWorlds/JANUS/actions/workflows/publish.yaml). It builds [fwl-janus](https://pypi.org/project/fwl-janus/) from the project metadata. It does not read `requirements.txt` or `requirements_full.txt`.

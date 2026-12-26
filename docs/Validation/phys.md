@@ -2,23 +2,35 @@
 
 ## What this page checks
 
-This page checks 3 relations in `janus.utils.phys`:
+A gas reaches saturation when it is in equilibrium with its condensate. Its partial pressure then equals the saturation vapour pressure. The moist profile calculation uses this pressure to decide where condensation occurs.
 
-- `satvps`, the saturation vapour pressure of a condensing gas, from the Clausius-Clapeyron relation;
-- `satvpw`, the saturation vapour pressure over liquid water, from the Goff-Gratch formula;
-- `B`, the Planck function.
+These tests compare two saturation laws and a radiation law with analytical results and tables.
 
-The saturation vapour pressure is the partial pressure at which a gas is in equilibrium with its condensate. Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance. If `satvps` is wrong, the condensation curves of the moist adiabats in `GeneralAdiabat` are wrong. No JANUS module outside `phys.py` calls `satvpw` or `B`, so their checks protect them for direct use. Each case below says why the check exists, what it tests, how we know the right answer and why it matters. A box "Test details" ends each case.
+- `satvps` gives the saturation pressure from the Clausius-Clapeyron relation.
+- `satvpw` gives the saturation pressure above liquid water from the Goff-Gratch formula.
+- `B` gives the Planck radiance of a blackbody.
+
+The plots show the comparisons. The details boxes give the test commands. Complete the [test setup](../How-to/test.md#prerequisites) before you run them.
 
 ## Clausius-Clapeyron saturation pressure
 
 **Why this check exists.** `satvps` evaluates an exponential law. A wrong coefficient or a dropped minus sign in the exponent changes the saturation pressure by large factors without an error message.
 
-**What it tests.** `satvps(T, T0, e0, M, L)` evaluates the integrated Clausius-Clapeyron relation $e(T) = e_0 \exp(-(L / R_v)(1/T - 1/T_0))$, with $R_v = R^* / M$. Here $e_0$ is the saturation pressure at the reference temperature $T_0$, $L$ the latent heat (J/kg) and $M$ the molar mass (g/mol), while $R^* = 1000\,k N_A$ = 8314.46 J kmol$^{-1}$ K$^{-1}$ is the universal gas constant per kilomole, with $k$ the Boltzmann constant and $N_A$ the Avogadro constant, so $R_v$ is in J kg$^{-1}$ K$^{-1}$ when $M$ is in g/mol. The height integrator uses `phys.R_gas` = 8.314 J mol$^{-1}$ K$^{-1}$ instead, because there $M$ is in kg/mol (see [height.md](height.md)). At $T = T_0$ the exponent is exactly zero. So $e(T_0) = e_0$ for any $M$ and $L$. 30 K below $T_0$ the exponent is -2.44, and the test expects $e$ = 53.0 Pa for the water-like coefficient. The test also checks $e(T_0 - 30) < e_0 < e(T_0 + 30)$.
+**What it tests.** The function `satvps(T, T0, e0, MolecularWeight, LatentHeat)` assumes constant latent heat. It computes the saturation pressure $e$ in Pa from
 
-**How we know the right answer.** Both follow from the closed form. The reference point alone does not test $L / R_v$, because the exponent is zero there, so the second point does. A doubled $L / R_v$ gives about 4.6 Pa and a halved one about 180 Pa, both outside the range check of 10 to 100 Pa. A dropped minus sign inverts the temperature response. The ordering check catches it.
+$$e(T)=e_0\exp\left[-\frac{L}{R_v}\left(\frac{1}{T}-\frac{1}{T_0}\right)\right].$$
 
-**Why it matters.** `GeneralAdiabat.p_sat` builds the saturation curve of each condensing volatile (water, methane, CO$_2$, CO, N$_2$, O$_2$, O$_3$, He, NH$_3$) with `satvps_function`, which calls `satvps`. H$_2$ is forced dry. For water with `water_lookup=True` (off by default), steam tables replace `satvps` above the triple point.
+- $T$ and $T_0$ are the gas and reference temperatures in K.
+- $e_0$ is the reference pressure in Pa.
+- `MolecularWeight` is the molar mass $M$ in g/mol, numerically equal to kg/kmol.
+- `LatentHeat` is the latent heat $L$ in J/kg.
+- The specific gas constant $R_v=R^*/M$ uses $R^*=8314.46$ J/(kmol K). This gives $R_v$ in J/(kg K).
+
+At $T_0=273.16$ K the exponent vanishes and the pressure must equal 611 Pa. With $M=18$ g/mol and $L=2.5\times10^6$ J/kg, cooling by 30 K gives an exponent near $-2.44$. The test expects 53.02 Pa and checks that pressure increases across the cold, reference and warm temperatures.
+
+**How we know the right answer.** The reference pressure and the response to cooling follow from the same equation. The reference point alone does not test $L / R_v$, because the exponent is zero there, so the second point does. A doubled $L / R_v$ gives about 4.6 Pa and a halved one about 180 Pa, both outside the range check of 10 to 100 Pa. A dropped minus sign inverts the temperature response. The ordering check catches it.
+
+**Why it matters.** The moist profile module `GeneralAdiabat` uses `p_sat` to find the saturation pressure of each condensing gas. It calls `satvps` through `satvps_function`. When `water_lookup=True`, water above the triple point uses steam tables.
 
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps.svg#only-light){ width="80%" }
 ![Saturation pressure from satvps against temperature, with the values at T0 and 30 K below and above it](../assets/validation/janus_phys_satvps_dark.svg#only-dark){ width="80%" }
@@ -41,13 +53,19 @@ $$\log_{10} e = a + b + c + d + \log_{10} e_{ws},$$
 
 $$a = -7.90298\left(\frac{T_s}{T} - 1\right), \quad b = 5.02808 \log_{10}\frac{T_s}{T},$$
 
-$$c = -1.3816\times10^{-7}\left(10^{11.344\,(1 - T/T_s)} - 1\right), \quad d = 8.1328\times10^{-3}\left(10^{-3.49149\,(T_s/T - 1)} - 1\right).$$
+$$c = -1.3816\times10^{-7}\left[10^{11.344(1-T/T_s)}-1\right],$$
 
-Here $e$ is the saturation pressure in millibar (mb, 1 mb = 100 Pa), $T$ the temperature in K, $T_s$ = 373.16 K the steam point, $e_{ws}$ = 1013.246 mb the base value and $x$ the exponent of 10 in $c$ and $d$. At $T = T_s$ the terms $a$, $b$, $c$ and $d$ are all zero, so the formula returns $e = e_{ws}$ = 1013.246 mb, which the tables give as one standard atmosphere. The code holds $e_{ws}$ as 1013246 dyn/cm$^2$ (1 mb = 1000 dyn/cm$^2$) and multiplies by 0.1 to return 101324.6 Pa. A range check, $1.00 \times 10^5 < p < 1.02 \times 10^5$ Pa, rejects a value near 1.013e6 Pa from a forgotten conversion. The test also checks that the curve rises from 363.16 K to 383.16 K.
+$$d = 8.1328\times10^{-3}\left[10^{-3.49149(T_s/T-1)}-1\right].$$
+
+In both terms, raise 10 to the indicated power first. Subtract 1 from the result before multiplying by the coefficient.
+
+Here $T$ is the temperature in K and $T_s=373.16$ K is the steam point. The pressure $e$ and the base pressure $e_{ws}=1013.246$ mb use millibars (1 mb = 100 Pa). At $T_s$ all four corrections vanish. The code stores the base pressure as 1013246 dyn/cm² and multiplies by 0.1 to return 101324.6 Pa.
+
+The test checks that pressure lies between 100000 and 102000 Pa at the steam point and rises from 363.16 to 383.16 K.
 
 **How we know the right answer.** List (1968)[^cite-list1968], the Smithsonian Meteorological Tables, gives the formula (Eq. 1 on p. 350) and sets its base value at the steam point to 1013.246 mb = 101324.6 Pa, its value of one standard atmosphere, 0.4 Pa (4 ppm) below the present standard atmosphere of 101325 Pa. The test asserts this published value; the range check around one atmosphere is a second guard.
 
-**Why it matters.** `satvpg` blends the liquid-water and ice formulae (`satvpw`, `satvpi`) between -20 and 0 °C. No other JANUS module calls these 3 functions, so this check protects them for direct use.
+**Why it matters.** A unit error would change the boiling pressure by a factor of ten. This test calls only `satvpw`. It does not exercise the ice formula `satvpi` or the blend `satvpg`.
 
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw.svg#only-light){ width="80%" }
 ![Saturation pressure of liquid water from satvpw against temperature near the steam point](../assets/validation/janus_phys_satvpw_dark.svg#only-dark){ width="80%" }
@@ -74,7 +92,7 @@ A printed value is rounded, so it can differ from Eq. 1 by up to half a unit of 
 - $c$ with the wrong sign: 7.0e-4;
 - dropped $d$ term: 1.8e-2;
 - $d$ with the wrong sign: 3.6e-2;
-- a bracket in the wrong place in $c$ and $d$, $10^{x-1}$ in place of $10^{x} - 1$: 1.8e-2.
+- subtracting 1 from each exponent before raising 10 to that power gives a relative error of 1.8e-2.
 
 **Known limit.** A last-digit error in a coefficient changes the values by less than the tolerance, so the assertions of this test cannot detect it. The companion test `test_satvpw_correction_terms_match_heymsfield_form` (see "Test details") detects such an error when it is made in only 1 of the 2 codings.
 
@@ -96,23 +114,29 @@ A printed value is rounded, so it can differ from Eq. 1 by up to half a unit of 
 
 **Why this check exists.** The Planck function has a $\nu^3$ prefactor and an exponential in $h\nu / kT$. A wrong power or a wrong constant in either part changes the radiance without an error message.
 
-**What it tests.** $B(\nu, T) = (2 h \nu^3 / c^2) / (\exp(h \nu / k T) - 1)$ is the Planck function of frequency $\nu$, with $h$ the Planck constant, $c$ the speed of light and $k$ the Boltzmann constant. At 5e13 Hz and 300 K the test expects 6.193e-13 W m$^{-2}$ sr$^{-1}$ Hz$^{-1}$. Warming from 300 K to 1500 K at this frequency must raise the radiance by more than 100 times. An overflow clamp caps $h \nu / (k T)$ at 500, so an extreme frequency must return a finite, very small radiance.
+**What it tests.** The function `B(nu, T)` takes frequency $\nu$ in Hz and temperature $T$ in K. The spectral radiance in W m$^{-2}$ sr$^{-1}$ Hz$^{-1}$ follows Planck's law,
+
+$$B(\nu,T)=\frac{2h\nu^3}{c^2[\exp(h\nu/(kT))-1]}.$$
+
+Here $h$ is the Planck constant, $c$ the speed of light and $k$ the Boltzmann constant. At $5\times10^{13}$ Hz and 300 K the test expects $6.193\times10^{-13}$ W m$^{-2}$ sr$^{-1}$ Hz$^{-1}$. At 1500 K the radiance must exceed 100 times the value at 300 K.
 
 **How we know the right answer.** The closed form fixes both the $\nu^3$ prefactor and the exponent. Warming from 300 K to 1500 K multiplies the radiance by about 750, far from the factor of 5 that a radiance linear in temperature would give. So the ratio check tells the exponential Wien tail (the high-frequency side of the Planck curve) apart from a linear error.
 
-**Why it matters.** No JANUS source calls `B`, so this check protects it for direct use.
+**Why it matters.** The test checks the function for direct use. JANUS uses SOCRATES for radiative transfer.
 
 ![Planck radiance at 5e13 Hz against temperature, with the values at 300 and 1500 K](../assets/validation/janus_phys_planck.svg#only-light){ width="80%" }
 ![Planck radiance at 5e13 Hz against temperature, with the values at 300 and 1500 K](../assets/validation/janus_phys_planck_dark.svg#only-dark){ width="80%" }
 
 **How to read the plot.** Both axes are logarithmic, and the line is `B` at 5e13 Hz from 200 to 2000 K, as context. The test asserts the code value at 300 K (circle) against 6.193e-13 W m$^{-2}$ sr$^{-1}$ Hz$^{-1}$ (square). Its tolerance, a relative 1e-3, is too small to see. The 1500 K circle is 753 times higher. A value at 1e16 Hz is asserted too but is not on this axis. A pass means that the circle at 300 K sits in the square. The circle at 1500 K must be more than 100 times the 300 K value.
 
+**Known limit.** The code caps only the exponent at 500. The factor $\nu^3$ continues to grow beyond this point. At $10^{16}$ Hz and 300 K the test requires a finite positive value below the 300 K reference. This check gives no bound at arbitrary frequencies.
+
 ??? info "Test details"
     - Reference: Planck closed-form radiance (analytical limit).
     - Tolerance: relative 1e-3 on 6.193e-13 W m$^{-2}$ sr$^{-1}$ Hz$^{-1}$; range check 5e-13 to 7e-13; ratio above 100 for 300 to 1500 K.
     - Test id: `tests/utils/test_phys.py::test_planck_radiance_positive_and_increases_with_temperature`
     - Command: `pytest tests/utils/test_phys.py::test_planck_radiance_positive_and_increases_with_temperature`
-    - Companion test: `test_planck_temperature_derivative_positive_and_matches_finite_difference` checks $dB/dT > 0$.
+    - Companion test: `test_planck_temperature_derivative_positive_and_matches_finite_difference` checks that $dB/dT$ is positive. At 300 and 1500 K it compares `dB` with a centred finite difference to a relative tolerance of $10^{-4}$.
 
 ## Related code
 

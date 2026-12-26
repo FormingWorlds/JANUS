@@ -6,15 +6,19 @@
 [![Unit Tests](https://img.shields.io/github/actions/workflow/status/FormingWorlds/JANUS/tests.yaml?branch=main&label=Unit%20Tests)](https://github.com/FormingWorlds/JANUS/actions/workflows/tests.yaml)
 [![Integration Tests](https://img.shields.io/github/actions/workflow/status/FormingWorlds/JANUS/nightly.yml?branch=main&label=Integration%20Tests)](https://github.com/FormingWorlds/JANUS/actions/workflows/nightly.yml)
 
-**JANUS** is the prescribed-convective atmosphere module of the [PROTEUS](https://proteus-framework.org/PROTEUS) coupled atmosphere-interior evolution framework. It is a 1D convective atmosphere model for rocky exoplanet and magma ocean atmospheres, generating a temperature profile from the generalised moist pseudoadiabat and a prescribed stratosphere, and computing radiative fluxes with [SOCRATES](https://github.com/FormingWorlds/SOCRATES).
+**JANUS** calculates the temperature and composition of a vertical column of gas above a rocky planet. It follows the cooling of rising gas as vapours condense. [SOCRATES](https://github.com/FormingWorlds/SOCRATES) calculates how much radiation reaches the surface and escapes to space.
 
-Pronounced *jan-us*. *Jan* as in "january", and *us* as in the collective pronoun.
+[PROTEUS](https://proteus-framework.org/PROTEUS/) couples the atmosphere to the planet's interior to follow their evolution. You can also [run JANUS on its own](getting_started.md).
 
-!!! info "PROTEUS framework"
-    JANUS is the prescribed convective atmosphere model integrated into the PROTEUS framework,  a modular Python framework that simulates the coupled evolution of the atmospheres and interiors of rocky planets and exoplanets. The documentation for PROTEUS can be found [here](https://proteus-framework.org/PROTEUS). 
+Pronounce *jan-us* as in *January* and *us*.
 
-If you plan to contribute to JANUS, please read our [Code of Conduct](Community/CODE_OF_CONDUCT.md) and [contributing guidelines](Community/CONTRIBUTING.md).
-If you are running into problems, please do not hesitate to raise an [Issue](https://github.com/FormingWorlds/JANUS/issues).
+## Contribute
+
+Read the [Code of Conduct](Community/CODE_OF_CONDUCT.md) and the [contribution guide](Community/CONTRIBUTING.md).
+
+## Report a problem
+
+[Open an issue](https://github.com/FormingWorlds/JANUS/issues) with the input, the expected result and the result you obtained.
 
 ## License
 

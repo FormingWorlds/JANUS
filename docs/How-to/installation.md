@@ -1,144 +1,73 @@
 # Installation
 
-This page describes a manual developer installation of JANUS and SOCRATES.
+For a coupled simulation use the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html). The steps below install JANUS on its own.
 
-!!! note
-    The standard way of installing JANUS is within the PROTEUS Framework, as described in the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html#10-install-submodules-as-editable). Only use the guide below for a standalone installation of JANUS. 
+## Prerequisites
 
-!!! info "Prerequisites"
-    - `git`
-    - Python 3.11+
-    - a Fortran/C build toolchain (`gfortran`, `gcc`, `make`)
-    - NetCDF tools and NetCDF-Fortran development headers/libraries
-    - optional but recommended: Conda
+Use a dedicated Python environment with Python 3.11 or later and pip. On macOS, use a build of `realpath` that accepts a destination that does not exist. You also need Git, Bash, `make`, C and Fortran compilers, the NetCDF tools and the NetCDF Fortran library with its development files.
 
-    Typical installation commands:
+On Ubuntu or Debian, check for `git`, `make`, `gcc`, `gfortran`, `netcdf-bin` and `libnetcdff-dev`. On macOS, the Homebrew packages include `git`, `gcc`, `netcdf` and `netcdf-fortran`. The build script also uses `realpath` and the SSH client.
 
-    === "Ubuntu / Debian"
+## 1. Get the code
 
-        ```bash
-        sudo apt install libnetcdff-dev gfortran
-        ```
-
-    === "Fedora / RedHat"
-
-        ```bash
-        sudo dnf install gcc gcc-gfortran gcc-c++ netcdf netcdf-fortran netcdf-fortran-devel \
-            lapack lapack-devel lapack-static
-        ```
-
-    === "macOS (Homebrew)"
-
-        ```bash
-        brew install git gcc netcdf netcdf-fortran
-        ```
-
-    === "macOS (MacPorts)"
-
-        ```bash
-        sudo port install netcdf-fortran +gcc8 wget gcc13
-        ```
-
-## 0. Create a Conda environment [optional]
-
-Using a dedicated Conda environment helps avoid dependency conflicts.
-
-```console
-conda create -n janus python=3.11 -y
-conda activate janus
-```
-
-## 1. Install SOCRATES
-
-JANUS uses the [SOCRATES](https://github.com/FormingWorlds/SOCRATES) radiative transfer
-code as an external dependency. A helper script is provided to clone and build it:
-
-```console
-bash tools/get_socrates.sh /path/to/socrates
-```
-
-This clones the repository, runs `./configure`, and compiles the code. Once done,
-add the following to your `~/.bashrc` (or `~/.zshrc`):
-
-```console
-export RAD_DIR=/path/to/socrates
-```
-
-!!! tip "Custom install path"
-    The script accepts an optional path argument. If omitted, SOCRATES is cloned
-    into a `socrates/` subdirectory of the current working directory.
-
-!!! tip "Running tests with a custom SOCRATES path"
-    You can override `RAD_DIR` for a single command without modifying your shell profile:
-
-    ```console
-    RAD_DIR=/path/to/socrates pytest
-    ```
-
-## 2. Install JANUS
-
-```console
-git clone git@github.com:FormingWorlds/JANUS.git
+```bash
+git clone https://github.com/FormingWorlds/JANUS.git
 cd JANUS
-pip install -e .
 ```
 
-## 3. Download JANUS data
+Run the remaining commands from the JANUS repository root.
 
-Data is downloaded through [fwl-io](https://github.com/FormingWorlds/fwl-io) from its Zenodo records, with their DataverseNL mirrors as the fallback, and checked against the registry fwl-io ships. It lands in a version directory below `$FWL_DATA`, for example `atmos_clim/spectral_files/oak/318/r<record-id>`. A `$FWL_DATA/spectral_files` or `$FWL_DATA/stellar_spectra/Named` folder from an older JANUS is moved into this layout by `fwl-io relocate`.
+## 2. Build SOCRATES
 
-Set `FWL_DATA` to define where spectral and stellar data are stored:
+[SOCRATES](https://github.com/FormingWorlds/SOCRATES) calculates the radiative fluxes. The build script clones and compiles it in `socrates/` by default.
 
-```console
-export FWL_DATA=/path/to/fwl_data
+!!! warning "Choose a new destination"
+    The script deletes an existing SOCRATES checkout at the destination before it clones the code. Choose a new directory if you need to keep that checkout.
+
+```bash
+bash tools/get_socrates.sh
+export RAD_DIR="$PWD/socrates"
 ```
 
-Download the default datasets:
+For a different destination, pass its absolute path as the first argument and set `RAD_DIR` to that directory. Use an absolute path because the solver can change directory. The build log is `build.log` in the SOCRATES directory.
 
-```console
+## 3. Install JANUS
+
+```bash
+python -m pip install -e ".[develop]"
+```
+
+The editable installation uses your local sources. The `develop` extra includes pytest and the MORS package for stellar evolution.
+
+## 4. Download the data
+
+JANUS uses [fwl-io](https://github.com/FormingWorlds/fwl-io) to fetch and verify spectral files and stellar spectra. Choose a data directory before you download them.
+
+```bash
+export FWL_DATA="$PWD/fwl_data"
 janus download spectral
 janus download stellar
 ```
 
-To download a specific spectral dataset with a given number of bands:
+The first download fetches Dayspring and Frostflow with 256 bands each and Oak with 318 bands. The second fetches the named stellar spectra. The data occupy versioned directories, for example `atmos_clim/spectral_files/oak/318/r<record-id>` below `FWL_DATA`.
 
-```console
-janus download spectral -n Frostflow -b 4096
-```
+To see the groups and band counts in the shared manifest, run `fwl-io list` and look for `atmos_clim.spectral_files`. To fetch only Oak, run `janus download spectral -n Oak`.
 
-The selectable groups are the spectral-file datasets of the fwl-io shared manifest, listed by `fwl-io list` under `atmos_clim.spectral_files`. Stellar spectra are fetched by `janus download stellar`.
+## 5. Check the installation
 
-## 4. Verify installation
-
-Inspect active environment paths with:
-
-```console
+```bash
 janus env
+test -r "$RAD_DIR/version"
+test -x "$RAD_DIR/sbin/Cl_run_cdf"
+fwl-io cache check --key atmos_clim.spectral_files.oak.318 --data-root "$FWL_DATA"
 ```
 
-This prints the resolved locations of `RAD_DIR` and `FWL_DATA`.
-
----
+`janus env` only prints paths. The two shell tests check for a readable version file and an executable radiation script. The last command checks the Oak data. Run the [first example](../Tutorials/first_run.md) to exercise the solver.
 
 ## Environment variables
 
-### `RAD_DIR`
+The exports apply to this shell and its child processes. In a new terminal, activate the environment and repeat the exports from the JANUS root.
 
-Points to the compiled SOCRATES directory. JANUS will not function without this.
-Set it in your shell profile as shown in step 1, or export it inline:
+Without `RAD_DIR`, JANUS looks for a `SOCRATES` folder under the platform's user data directory for `socrates`. Without `FWL_DATA`, JANUS uses the user data directory for `fwl_data`. Typical paths are `~/.local/share/fwl_data` on Linux and `~/Library/Application Support/fwl_data` on macOS.
 
-```console
-export RAD_DIR=/path/to/socrates
-```
-
-### `FWL_DATA`
-
-Controls where JANUS stores downloaded spectral and stellar data. By default the
-location follows the [XDG base directory specification](https://specifications.freedesktop.org/basedir-spec/latest/).
-Override it with:
-
-```console
-export FWL_DATA=/path/to/fwl_data
-```
-
-The `fwl-io` commands, such as `fwl-io relocate`, do not use this default: they read `FWL_DATA` or take `--data-root`. If you use the default location, set `FWL_DATA` to the folder `janus env` prints before you run them.
+The fwl-io command line needs `FWL_DATA` or an explicit `--data-root` for operations on local data. If you use the JANUS default, set `FWL_DATA` to the path that `janus env` prints.

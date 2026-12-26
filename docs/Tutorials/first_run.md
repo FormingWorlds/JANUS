@@ -6,22 +6,16 @@ temperature for a pure steam atmosphere. The plot compares the JANUS curve with
 4 curves from published papers.
 
 !!! info "Prerequisites"
-    Complete the [installation](../How-to/installation.md) steps first. You will also need
-    the `mors` stellar evolution package and `toml`:
-
-    ```bash
-    pip install -r examples/requirements.txt
-    ```
+    Complete the [standalone installation](../How-to/installation.md). The `develop` extra includes the MORS stellar evolution package. JANUS already depends on `toml`. Both examples need SOCRATES, the Oak spectral file and solar spectrum. MORS also fetches the Baraffe evolution tracks.
 
 ## 1. What the example does
 
 `examples/demo_runaway_greenhouse.py` sets a pure H₂O atmosphere
-to 20 surface temperatures from 200 K to 2800 K. At each temperature it computes the OLR with the full JANUS pipeline
-(moist pseudoadiabat + SOCRATES radiative transfer). The result is the classic **runaway greenhouse curve**.
-The plot compares it with 4 published curves, each digitized from a figure:
+to 20 surface temperatures from 200 K to 2800 K. At each temperature it computes the OLR with a moist temperature profile and SOCRATES radiative transfer. The result is the classic **runaway greenhouse curve**.
+The plot compares it with 4 published curves, each digitised from a figure.
 
 - Kopparapu et al. (2013)[^cite-kopparapu2013], Goldblatt et al. (2013)[^cite-goldblatt2013] and Hamano et al. (2015)[^cite-hamano2015]:
-  all 3 are digitized from Fig. 12a of Hamano et al. (2015).
+  all 3 are digitised from Fig. 12a of Hamano et al. (2015).
 - Selsis et al. (2023)[^cite-selsis2023]: the fully convective curve (dash-dot line) of their Fig. 2.
 
 The JANUS run uses a surface pressure of 300 bar (`P_surf` in the config). Fig. 12 of Hamano et al. (2015) is for 260 bar, and Fig. 2 of Selsis et al. (2023) for 270 bar above the critical temperature of water.
@@ -30,76 +24,50 @@ The data files are in `src/janus/data/comparison_data/`.
 
 ## 2. Run it
 
-From the root of the JANUS repository:
+!!! warning "Save your output"
+    Each example deletes the existing `output/` directory in the current folder before it starts. Copy any results you need elsewhere before either run.
+
+From the root of the JANUS repository, run
 
 ```bash
 python examples/demo_runaway_greenhouse.py
 ```
 
-The run takes a few minutes, since each of the 20 surface temperatures calls SOCRATES
-twice. You should see progress logged to the terminal:
-
-```
-INFO - Start
-INFO - Running JANUS...
-INFO - T_surf = 200 K
-...
-INFO - T_surf = 2800 K
-INFO - Making plot
-INFO - Done!
-```
-
-Output files are written to `output/`:
-
-```
-output/runaway_demo.pdf
-output/runaway_demo.png
-```
-
----
+The script reports each surface temperature in the terminal. Open `output/runaway_demo.pdf` or `output/runaway_demo.png`. The horizontal axis stops at 2700 K and the vertical axis at 500 W/m². The final calculation at 2800 K lies outside the plot.
 
 ## 3. Understanding the output
 
-The plot shows OLR as a function of surface temperature.
+The horizontal axis gives surface temperature. The vertical axis gives the thermal flux that escapes at the top of the atmosphere.
 
-**The plateau**: OLR barely changes between ~350 K and ~1600 K, staying near
-277 W m⁻². This is the **Simpson-Nakajima radiation limit**: the photosphere
-is trapped within the saturated water vapour region, so increasing the surface
-temperature does not increase the emitting temperature. Any planet receiving
-more stellar radiation than this limit cannot radiate fast enough and enters a
-runaway greenhouse; its oceans evaporate entirely.
+**The plateau.** As the surface warms, the outgoing flux changes little over a broad temperature range. Much of the radiation escapes from cooler layers where water condenses. The temperature of these layers changes less than the surface temperature. This is the Simpson-Nakajima radiation limit.
 
-**The steep rise**: above ~1800 K the deep atmosphere becomes supercritical
-(water has no condensed phase above 647 K). The condensing region disappears,
-the photosphere couples back to the surface, and OLR rises steeply into the
-post-runaway regime.
+**The rise.** At higher surface temperatures the outgoing flux rises steeply. The temperature at the surface alone cannot tell you whether water still condenses higher in the atmosphere.
 
-**The JANUS curve** sits close to the curves of Hamano et al. (2015) and Selsis et al. (2023) on the plateau.
-At 1705.3 K the test pins the JANUS value at 279.0 W m⁻², and linear interpolation of the data files gives 278.8 W m⁻² (Hamano) and 274.3 W m⁻² (Selsis).
+**Comparison with published curves.** The [regression test](../Validation/solve_pt.md) uses a stored JANUS value of 279.0 W/m² at the sampled temperature of 1705.3 K. Linear interpolation of the comparison files gives 278.8 W/m² for Hamano et al. (2015) and 274.3 W/m² for Selsis et al. (2023).
 Where the OLR rises again, the published curves separate: at 2200 K they give 416 W m⁻² (Hamano) and 604 W m⁻² (Selsis).
 The curve of Hamano et al. (2015) also lies apart from that of Goldblatt et al. (2013) in this part.
 Hamano et al. (2015) discuss this gap with their Fig. 12.
 They name differences in the treatment of the water vapour continuum absorption as its probable cause.
-The curve of Selsis et al. (2023) uses fully convective temperature profiles; the other curves of their Fig. 2, which are not plotted here, use self-consistent profiles and depend on the host star.
+The curve of Selsis et al. (2023) uses fully convective temperature profiles. Their other curves use self-consistent profiles and depend on the host star. The example omits them.
 
-## 4. The other example
+## 4. Change the orbital distance
 
-`examples/demo_instellation.py` increases the **stellar instellation** instead of
-the surface temperature, showing how the energy balance changes with orbital
-distance. Run it the same way:
+`examples/demo_instellation.py` moves the planet from 0.3 to 1.4 astronomical units (au) in seven samples. The incoming stellar flux decreases as the planet moves outwards. For each orbit, `MCPA_CBL` solves for the surface temperature of a steam atmosphere above a 3000 K magma ocean. The surface pressure is 280 bar.
 
-```console
+!!! warning "Keep the first plot"
+    Save the runaway greenhouse plot outside `output/` before you continue. This command deletes that directory.
+
+```bash
 python examples/demo_instellation.py
 ```
 
+Open `output/inst_3000K.pdf` for the summary and `output/data_3000K.csv` for the fluxes and temperatures. Each distance has a temperature plot and a netCDF column. For example, the first pair is `profile0.30AU.jpg` and `profile0.30AU.nc` under `output/`.
+
 ## 5. Next steps
 
-- Modify `vol_mixing` in the script to add a CO₂ or N₂ background gas and see
-  how it shifts the radiation limit
-- Change `mean_distance` in the config located at [src/janus/data/tests/config_runaway](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) to move the planet closer or further
-  from its star
-- See the [physical model overview](../Explanations/model.md) for the equations
-  behind the pseudoadiabat and radiative transfer
+- Change `vol_mixing` in `examples/demo_runaway_greenhouse.py` to add CO₂ or N₂. Keep the mole fractions normalised and compare the two curves.
+- To sample different orbital distances, edit `r_arr` in `examples/demo_instellation.py`. In the greenhouse example, `mean_distance` in [config_runaway.toml](https://github.com/FormingWorlds/JANUS/blob/main/src/janus/data/tests/config_runaway.toml) sets the incident stellar flux. The horizontal axis there is the prescribed surface temperature.
+- See the [physical model](../Explanations/model.md) for the equations.
 
 [^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Habitable Zones around Main-sequence Stars: New Estimates](https://doi.org/10.1088/0004-637X/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).
 

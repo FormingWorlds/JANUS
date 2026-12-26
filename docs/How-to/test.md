@@ -1,114 +1,63 @@
 # Run and build tests
 
-JANUS uses [pytest](https://docs.pytest.org/) for its test suite. Tests are
-sorted into four tiers by cost, verify physical invariants and pinned reference
-values, and mirror the source tree. This page covers running the suite and
-adding a new test. For the full contract (tiers, markers, coverage gates, the
-linter), see the [Testing suite](../Explanations/testing.md) overview.
-
 ## Prerequisites
 
-Install the develop extras and make sure `RAD_DIR` and `FWL_DATA` are set:
+Complete the [standalone installation](installation.md), including the `develop` extra. Run these commands from the repository root. Several tests import the radiation environment during collection, before pytest selects tests. Set `RAD_DIR` to the absolute path of a compiled SOCRATES tree first.
 
 ```bash
-pip install -e ".[develop]"
-echo $RAD_DIR    # should point to your compiled SOCRATES tree
-echo $FWL_DATA   # should point to your data directory
+janus env
+janus download spectral -n Oak
 ```
 
-Even the mocked unit tests import `janus`, which resolves the SOCRATES
-environment at import time, so `RAD_DIR` must point to a built SOCRATES tree for
-collection to succeed. See the [installation guide](installation.md) for the
-SOCRATES build.
+Oak is a file of gas absorption data for 318 spectral bands. JANUS uses the data directory printed by `janus env` if you omit `FWL_DATA`.
 
 ## Running the tests
 
-From the root of the JANUS repository:
+The pull request workflow checks unit tests and short runs with SOCRATES. It first fetches Oak through fwl-io, the data download library. To run the same selection with the same minimum coverage, run the following command.
 
 ```bash
-pytest -m "(unit or smoke) and not skip"    # what the PR checks run
-pytest -m unit                              # fast unit tests only
-pytest -m smoke                             # real SOCRATES, low resolution, one step
-pytest -m integration                       # full pipeline coupling (nightly)
-pytest -m slow                              # full physics validation (nightly)
-pytest -m "not skip"                        # everything that should ever run
+FWL_IO_OFFLINE=1 pytest -m "(unit or smoke) and not skip and not slow and not integration" --cov=janus --cov-fail-under=90.0
 ```
 
-Run a single file or a single test:
+The offline flag applies to this command. A missing file that fwl-io needs raises `OfflineDataError`. If a new test needs more data, update the cache key and fetch step in `.github/workflows/tests.yaml` and check `tests/test_pr_workflow.py`.
+
+The SOCRATES source download in `src/janus/socrates.py` uses HTTP directly. Its unit tests replace the network call with a mock.
+
+To work on one file or inspect the available tests, choose one of these commands.
 
 ```bash
 pytest tests/utils/test_phys.py
-pytest tests/modules/test_dry_adiabat_setup.py::test_dry_adiabat_conserves_potential_temperature
+pytest --collect-only -q
 ```
 
-With coverage:
+The nightly workflow also selects `integration` and `slow`. The integration cases use the named stellar spectra and MORS evolution tracks. No test currently carries the `slow` marker. A selection with no matching tests gives pytest exit code 5.
 
-```bash
-pytest --cov=janus --cov-report=term -m "not skip"
-pytest --cov=janus --cov-report=html -m "not skip"   # writes htmlcov/
-```
-
-## How the tests are organised
-
-Tiers are selected by a module-level marker at the top of every test file:
-
-```python
-import pytest
-
-pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
-```
-
-| Tier | Runs | Timeout |
-|---|---|---|
-| `unit` | Python logic, SOCRATES and file I/O mocked | 30 s |
-| `smoke` | real SOCRATES binary, one step, low resolution | 60 s |
-| `integration` | full `RadConvEqm` / `MCPA_CBL` pipeline | 300 s |
-| `slow` | long sweeps and full validation | 3600 s |
-
-In `tests/test_insert_stellar_long_path.py` the smoke limit holds for the test call
-only, because its module fixture fetches Oak and a mirror read alone may take 60 s.
-
-Push and PR CI fetch the Oak spectral file in a step of their own, from a cache or
-else from the mirrors in turn, and run pytest with `FWL_IO_OFFLINE=1`. The flag stops
-every fetch through fwl-io, so a test that needs other fwl-io data stops at once with
-an `OfflineDataError`: add that dataset to the key and fetch steps of `tests.yaml` and
-to `tests/test_pr_workflow.py`. The SOCRATES download in `src/janus/socrates.py` does
-not use fwl-io, and its unit tests mock the call.
-
-New per-source tests mirror the source path: `src/janus/<subdir>/<file>.py` maps
-to `tests/<subdir>/test_<file>.py`. The cross-cutting files
-(`tests/test_constants.py`, `tests/test_code.py`) and the pipeline files
-(`tests/test_runaway_greenhouse.py`, `tests/test_instellation.py`) are the
-documented exceptions.
+See the [testing overview](../Explanations/testing.md) for the marker definitions, reference cases and coverage thresholds.
 
 ## Adding a test
 
-1. Create `tests/<subdir>/test_<file>.py` and give it the module-level
-   `pytestmark` for its tier.
-2. Write a file-level docstring naming the source under test, and a function-level
-   docstring for every test naming the physical scenario it checks.
-3. On a physics source, assert at least one physical invariant (conservation or
-   balance, positivity or boundedness, monotonicity or symmetry, or a pinned
-   numeric value with a discrimination guard) and tag the test
-   `@pytest.mark.physics_invariant`.
-4. Give each physics source at least one `@pytest.mark.reference_pinned` test that
-   pins against a published benchmark, an analytical limit, or an independent code
-   path, and record the anchor on a `docs/Validation/<file>.md` page. The existing
-   pages under [Validation](../Validation/phys.md) are the template.
-5. Never compare floats with `==`; use `pytest.approx(value, rel=...)` or
-   `np.testing.assert_allclose`. On a pinned value, add a follow-up assertion
-   showing the most plausible wrong formula would differ by more than the
-   tolerance.
-6. If the file imports an optional dependency (`hypothesis`, `mors`), call
-   `pytest.importorskip('<name>')` at the top of the module before importing it.
+1. Mirror `src/janus/<subdir>/<file>.py` in `tests/<subdir>/test_<file>.py`. For a source directly under `src/janus/`, use `tests/test_<file>.py`. Avoid duplicate test filenames in different directories to prevent import collisions.
+2. Name the source in the module docstring. Give the module one tier and a timeout. Describe the physical case in each test docstring.
+3. Use at least two meaningful checks. A bare `pytest.raises` context counts as one. A `match=` pattern that checks the error message adds another.
+4. Compare floating point results with `pytest.approx` or `np.testing.assert_allclose`. Set a tolerance that excludes the likely wrong result.
+5. For optional imports of `hypothesis` or `mors`, call `pytest.importorskip` with the package name at module level before the import.
+
+For a new physics source, add its test path to `PHYSICS_SOURCES` in `tools/check_test_quality.py`. Mark tests of physical bounds, conservation laws or trends with `physics_invariant`. Include a `reference_pinned` test against a published value, an analytical limit or an independent calculation. Describe the reference and tolerance on a [Validation page](../Validation/phys.md).
 
 ## Local checks before opening a PR
 
+The pull request workflow runs the first two commands. The structure check rejects absent or conflicting tiers. It warns about missing source files and unfamiliar root tests. The quality check rejects increases in the count for any rule.
+
 ```bash
-ruff check --fix src/ tests/ && ruff format src/ tests/
-bash tools/validate_test_structure.sh          # module-level marker validator
-python tools/check_test_quality.py --check      # anti-happy-path linter (blocking)
-python tools/check_test_quality.py --reference-pinned-status
+bash tools/validate_test_structure.sh
+python tools/check_test_quality.py --check
 ```
 
-The same steps run in `.github/workflows/tests.yaml` on every pull request.
+Run the optional marker reports and Ruff separately.
+
+```bash
+python tools/check_test_quality.py --physics-invariant-status
+python tools/check_test_quality.py --reference-pinned-status
+ruff check src/ tests/
+ruff format --check src/ tests/
+```

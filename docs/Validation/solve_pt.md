@@ -2,17 +2,21 @@
 
 ## What this page checks
 
-This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL` (multiple-condensible pseudoadiabat with a conductive boundary layer) in `janus.modules.solve_pt`. If they are wrong, the outgoing fluxes, the surface temperature and the tropopause temperature that they return are wrong. Each one builds a full atmosphere column and returns its fluxes. Validation means that a test runs the code on a case with a known right answer and checks the result within a stated tolerance. Here the right answer is a stored result of the same code (a regression pin). The tests catch any change of the result, not an error that was there from the start. They run the real SOCRATES radiative-transfer code over a full column solve, so they are integration tests that run every night. Each case below says why the check exists, what it tests, how we know the right answer and why it matters; a box "Test details" ends each case.
+JANUS uses a moist temperature profile and SOCRATES radiative transfer in both tests. The first test specifies surface temperature. The second solves for it with a conductive boundary layer. Errors in the fluxes can change the cooling rate of a planet. The plots compare the results with stored JANUS outputs. This detects changes larger than the tolerances in the details boxes, including changes in the radiation code.
+
+Both commands require the [development installation](../How-to/installation.md), a compiled SOCRATES tree, the Oak spectral file and the named solar spectrum. The tests use MORS to obtain the Baraffe stellar tracks. Without MORS, pytest skips both modules.
 
 ## Outgoing radiation along the runaway greenhouse
 
-**Why this check exists.** `RadConvEqm` combines the column setup, the moist adiabat and the SOCRATES radiation. A change in any of them moves the outgoing radiation, and the test catches it.
+**Why this check exists.** A change to the temperature profile or gas absorption can change the amount of energy that escapes to space.
 
-**What it tests.** `RadConvEqm` builds a radiative-convective equilibrium column and returns the top-of-atmosphere fluxes for a given surface temperature. For a pure-steam atmosphere, the outgoing longwave radiation (OLR) flattens toward the Simpson-Nakajima radiation limit as the surface warms. This limit bounds the OLR while the condensing steam atmosphere is optically thick; at high enough surface temperature the OLR rises again. The test runs the column with `cp_dry=False` at 3 surface temperatures, 200, 1705.3 and 2800 K, and compares the OLR with stored values. 1705.3 K lies near the end of the plateau, and 2800 K beyond it. Before that comparison it checks that the returned flux is finite and positive.
+**What it tests.** `RadConvEqm` returns a pair of dry and moist atmosphere states. With `cp_dry=False` the dry entry is empty. The solver builds a moist profile for the specified surface temperature and evaluates the radiation. It does not iterate towards radiative equilibrium in this case.
 
-**How we know the right answer.** The stored values are the JANUS + SOCRATES result for a pure-steam atmosphere; Nakajima et al. (1992)[^cite-nakajima1992] and Goldblatt et al. (2013)[^cite-goldblatt2013] describe the radiation limit of its plateau (see References). They lock the current solve. A solve that returns `nan` or a negative flux fails the finiteness check first.
+The test reads outgoing longwave radiation (OLR) from `atm_moist.LW_flux_up[0]` at the top of a pure steam column. It uses surface temperatures of 200, 1705.3 and 2800 K. A check for finite flux rejects undefined values. A separate positivity check rejects zero and negative fluxes.
 
-**Why it matters.** `RadConvEqm` returns the atmosphere state. When a physics change moves these values on purpose, the stored values change in the same commit, with the reason in the commit message.
+**How we know the right answer.** The numerical references come from JANUS with SOCRATES 2607.3. Nakajima et al. (1992)[^cite-nakajima1992] and Goldblatt et al. (2013)[^cite-goldblatt2013] describe the radiation limit that gives the curve its plateau. The test compares with the stored model values. The [first run](../Tutorials/first_run.md) shows the shape of the curve between the test points.
+
+**Why it matters.** The outgoing flux controls how much heat a steam atmosphere can lose at a given surface temperature.
 
 ![Outgoing longwave radiation against surface temperature, with the 3 stored values and the code value at 200 K](../assets/validation/janus_runaway_olr_200k.svg#only-light){ width="80%" }
 ![Outgoing longwave radiation against surface temperature, with the 3 stored values and the code value at 200 K](../assets/validation/janus_runaway_olr_200k_dark.svg#only-dark){ width="80%" }
@@ -23,9 +27,9 @@ This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL
 ![Outgoing longwave radiation against surface temperature, with the 3 stored values and the code value at 2800 K](../assets/validation/janus_runaway_olr_2800k.svg#only-light){ width="80%" }
 ![Outgoing longwave radiation against surface temperature, with the 3 stored values and the code value at 2800 K](../assets/validation/janus_runaway_olr_2800k_dark.svg#only-dark){ width="80%" }
 
-**How to read the plot.** There is one plot for each of the 3 surface temperatures of the test, with the OLR on a log y-axis. The grey squares are the 3 stored values: 90.74, 279.03 and 6583.90 W/m$^2$. In each plot the large square is the stored value of that temperature and the circle is the code value. The test asserts it to a relative 1e-5, too small to see. No line is drawn, because each point needs a full radiative-convective solve. A pass means that the circle sits in the large square.
+**How to read the plot.** The horizontal axis gives surface temperature in K. The vertical axis gives OLR in W/m² on a logarithmic scale. The grey squares mark 90.74, 279.03 and 6583.90 W/m². In each plot the larger square identifies the case under test. The result circle must coincide with it. The relative tolerance of 1e-5 is too small to see.
 
-**Known limit.** Only 3 surface temperatures are checked; the test file holds further rows between 337 and 2663 K, but they are commented out and their values are not checked against the SOCRATES version of the active rows. With `cp_dry=False`, the test does not reach the dry-adiabat or the moist-adjustment code.
+**Known limit.** The three samples cannot establish the shape of the entire curve. This test exercises neither the dry adiabat nor the separate moist adjustment routine.
 
 ??? info "Test details"
     - Reference: stored OLR along the pure-steam runaway-greenhouse curve (regression pin of the JANUS + SOCRATES pipeline, at the SOCRATES version in `tests/helpers/__init__.py`): 90.7448, 279.030 and 6583.90 W/m$^2$ at 200, 1705.3 and 2800 K.
@@ -35,13 +39,21 @@ This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL
 
 ## Fluxes against orbital distance
 
-**Why this check exists.** `MCPA_CBL` finds the surface temperature at which the net atmospheric flux equals the heat conducted through a surface skin (Fourier's law). A change in the solve or in the stellar input moves its fluxes and temperatures, and the test catches it.
+**Why this check exists.** `MCPA_CBL` finds the surface temperature at which conduction through a surface layer balances the net atmospheric flux. An error in the incident stellar flux can change this temperature.
 
-**What it tests.** The test runs `MCPA_CBL` for a pure water-vapour column at orbital distances of 0.3 and 1.4 au (astronomical units). The instellation, the stellar flux that reaches the planet, falls with the square of the distance. At each distance it compares 5 values with stored values: the downward shortwave flux, the upward longwave flux and the net flux at the top of the atmosphere, the surface temperature and the tropopause temperature. Before that comparison it checks that the surface temperature and the tropopause temperature are positive and that every value is finite.
+**What it tests.** The test uses a steam atmosphere at 0.3 and 1.4 astronomical units (au) from the star. It sets the tropopause temperature before the solve. The solver returns one atmosphere object. The test checks that both temperatures are positive and that all five values are finite.
 
-**How we know the right answer.** Like the case above, this is a regression pin of the JANUS + SOCRATES pipeline. The stored downward shortwave flux follows the inverse square of the distance: 2342.97 / 107.585 = 21.78 = (1.4 / 0.3)$^2$. The test pins the 5 values. It does not assert the scaling.
+| Quantity | Field | Unit | 0.3 au | 1.4 au |
+| --- | --- | --- | ---: | ---: |
+| Downward shortwave flux at the top | `SW_flux_down[0]` | W/m² | 2342.9661 | 107.58520 |
+| Upward longwave flux at the top | `LW_flux_up[0]` | W/m² | 1945.7766 | 417.12155 |
+| Net upward flux at the top | `net_flux[0]` | W/m² | -44.875244 | 325.71954 |
+| Surface temperature | `ts` | K | 3000.2244 | 2998.3714 |
+| Tropopause temperature | `trppT` | K | 419.57014 | 194.22323 |
 
-**Why it matters.** `MCPA_CBL` returns the atmosphere state with a conductive surface layer.
+**How we know the right answer.** The table gives the stored results of the two runs. The downward shortwave flux in W/m² falls with the inverse square of orbital distance. Its ratio $2342.9661/107.58520$ and the squared distance ratio $(1.4~\mathrm{au}/0.3~\mathrm{au})^2$ both round to 21.78. The test checks each value separately.
+
+**Why it matters.** A negative net upward flux means the planet absorbs more radiation than it emits. The two cases have opposite signs.
 
 ![Ratio of the code value to the stored value for the 5 quantities of the instellation test at 0.3 au](../assets/validation/janus_instellation_0p3au.svg#only-light){ width="80%" }
 ![Ratio of the code value to the stored value for the 5 quantities of the instellation test at 0.3 au](../assets/validation/janus_instellation_0p3au_dark.svg#only-dark){ width="80%" }
@@ -51,7 +63,7 @@ This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL
 
 **How to read the plot.** There is one plot for each of the 2 orbital distances, 0.3 and 1.4 au. Each mark is one of the 5 quantities divided by its stored value. SW down, LW up and net are the downward shortwave, upward longwave and net fluxes at the top of the atmosphere. Ts is the surface temperature and T trop the tropopause temperature. The test asserts each to a relative 1e-5, too small to see on this axis. A pass means that every mark lies on the dotted line at 1.
 
-**Known limit.** Only the downward shortwave flux has an analytical scaling; the other 4 values are a regression pin only. The test file also holds commented-out rows between 0.48 and 1.22 au; their values are not checked against that SOCRATES version. `MCPA`, the third solve that `janus.modules` exports, has only a mocked unit test (`tests/modules/test_solve_pt.py`), no stored SOCRATES result.
+**Known limit.** The test compares both distances with stored model outputs. It does not test the law for the tropopause temperature independently. The third solver, `MCPA`, has a unit test with a mock in `tests/modules/test_solve_pt.py` and no stored SOCRATES result.
 
 ??? info "Test details"
     - Reference: stored top-of-atmosphere fluxes, surface temperature and tropopause temperature at 0.3 and 1.4 au (regression pin of the JANUS + SOCRATES pipeline, at the SOCRATES version in `tests/helpers/__init__.py`).
@@ -67,7 +79,7 @@ This page checks 2 of the atmosphere solves of JANUS, `RadConvEqm` and `MCPA_CBL
 
 ## References
 
-Nakajima et al. (1992) describe the Simpson-Nakajima radiation limit, the upper bound of the outgoing radiation of a runaway greenhouse. Goldblatt et al. (2013) compute this limit at line-by-line spectral resolution. The stored values are the JANUS + SOCRATES result along the runaway-greenhouse curve, not values copied from either paper.
+Goldblatt et al. (2013) calculate the radiation limit with line by line spectral resolution.
 
 [^cite-nakajima1992]: S. Nakajima, Y.-Y. Hayashi, Y. Abe, *[A Study on the “Runaway Greenhouse Effect” with a One-Dimensional Radiative-Convective Equilibrium Model](https://doi.org/10.1175/1520-0469(1992)049%3C2256:ASOTGE%3E2.0.CO;2)*, Journal of the Atmospheric Sciences, 49, 2256-2266, 1992. [SciX](https://scixplorer.org/abs/1992JAtS...49.2256N/abstract).
 

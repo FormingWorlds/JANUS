@@ -1,21 +1,11 @@
 # Getting started
 
-!!! note "Usage within the PROTEUS framework"
-    JANUS is most commonly installed and used as integrated into the PROTEUS framework. Understand how to use PROTEUS [here](https://proteus-framework.org/PROTEUS). 
+For a coupled simulation of the interior and atmosphere, use the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html).
 
-## Quick path
+To calculate a single atmosphere with JANUS on its own, follow these steps.
 
-Here is the quickest path to getting started:
-
-1. **Install JANUS**  
-   Follow the installation steps and download necessary data. <br>
-   → [Installation guide](How-to/installation.md)
-
-2. **Run your first workflow**  
-    Follow the first run tutorial. <br>
-    → [First run tutorial](Tutorials/first_run.md)
-
----
+1. [Install JANUS and SOCRATES](How-to/installation.md) and download the spectra.
+2. [Run the first example](Tutorials/first_run.md) to see how much radiation escapes from a steam atmosphere.
 
 ## What do you want to do?
 
@@ -33,9 +23,9 @@ Here is the quickest path to getting started:
 
     [Go to model overview](Explanations/model.md)
 
--   :material-github: **Contribute / browse code**
+-   :material-github: **Contribute**
 
-    [Go to source code](https://github.com/FormingWorlds/JANUS)
+    [Read the contribution guide](Community/CONTRIBUTING.md) or [browse the source code](https://github.com/FormingWorlds/JANUS)
 
 -   :material-bug: **Raise an issue**
 
