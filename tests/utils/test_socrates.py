@@ -271,3 +271,62 @@ def test_natural_sort_and_clean_output_dir(tmp_path):
     # Second pass on the already-clean directory must be a silent no-op.
     jus.CleanOutputDir(str(tmp_path))
     assert (tmp_path / 'star.sf').exists()
+
+
+def _write_inputs(atm, tmp_path, monkeypatch, **options):
+    """Stop at the first radiation call so the real input files remain available."""
+    monkeypatch.chdir(tmp_path)
+    for name in ('star.sf', 'star.sf_k'):
+        (tmp_path / name).touch()
+    run = MagicMock(side_effect=InterruptedError('inputs written'))
+    monkeypatch.setattr(jus.subprocess, 'run', run)
+    with pytest.raises(InterruptedError, match='inputs written'):
+        jus.radCompSoc(atm, {'output': str(tmp_path) + '/'}, **options)
+    assert run.call_args.args[0][0] == 'Cl_run_cdf'
+
+
+@pytest.mark.physics_invariant
+@pytest.mark.parametrize('name', ['q', 'n2'])
+@pytest.mark.parametrize('recalc', [False, True], ids=['surface-trial', 'cold-trap'])
+def test_gas_profiles_follow_the_current_column(tmp_path, monkeypatch, name, recalc):
+    """Each trial and each stratosphere update must replace the first gas profile."""
+    atm = _stub_atm()
+    _write_inputs(atm, tmp_path, monkeypatch, recalc=False)
+    with jus.net.Dataset('profile.' + name) as ds:
+        first = ds[name][:, 0, 0]
+
+    if not recalc:
+        atm.p *= 0.8
+    water = np.linspace(0.3, 0.001, NL)
+    atm.x_gas = {'H2O': water, 'N2': 1 - water}
+    masses = {g: x * jus.phys.molar_mass[g] for g, x in atm.x_gas.items()}
+    atm.mu = sum(masses.values())
+    _write_inputs(atm, tmp_path, monkeypatch, recalc=recalc)
+    gas = 'H2O' if name == 'q' else 'N2'
+    expected = (masses[gas] / atm.mu)[::-1].astype('f4')
+    assert not np.allclose(first, expected)
+    with jus.net.Dataset('profile.' + name) as ds:
+        np.testing.assert_array_equal(ds['plev'][:], atm.p[::-1].astype('f4'))
+        np.testing.assert_array_equal(ds[name][:, 0, 0], expected)
+
+
+@pytest.mark.parametrize('remove', [False, True], ids=['zero', 'absent'])
+def test_gas_file_disappears_with_species(tmp_path, monkeypatch, remove):
+    """A pure steam trial must not inherit nitrogen from a mixed column."""
+    atm = _stub_atm()
+    _write_inputs(atm, tmp_path, monkeypatch, recalc=False)
+    nitrogen = tmp_path / 'profile.n2'
+    assert nitrogen.is_file()
+    unrelated = tmp_path / 'profile.notes'
+    unrelated.write_text('keep')
+    atm.x_gas['H2O'][:] = 1
+    atm.mu[:] = jus.phys.molar_mass['H2O']
+    if remove:
+        del atm.vol_list['N2'], atm.x_gas['N2']
+    else:
+        atm.x_gas['N2'][:] = 0
+    _write_inputs(atm, tmp_path, monkeypatch, recalc=False, rewrite_gas=True)
+    assert not nitrogen.exists()
+    assert unrelated.read_text() == 'keep'
+    with jus.net.Dataset('profile.q') as ds:
+        np.testing.assert_array_equal(ds['q'][:, 0, 0], np.ones(NL))
