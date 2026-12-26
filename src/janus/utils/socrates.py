@@ -5,6 +5,7 @@ MDH 25/01/19
 '''
 
 import os, glob, re, shutil
+from pathlib import Path
 import netCDF4 as net
 import sys
 import numpy as np
@@ -21,6 +22,34 @@ from janus.utils.atmosphere_column import atmos
 import janus.utils.phys as phys
 
 from .. import set_socrates_env  # noqa
+
+
+def _write_gas_profiles(atm, basename):
+    """Write mass fractions on the current pressure grid for SOCRATES.
+
+    Parameters
+    ----------
+    atm : atmos
+        Column with level pressures in Pa and molar masses in kg/mol.
+    basename : str
+        Prefix of the SOCRATES input files in the run directory.
+    """
+    water = phys.molar_mass['H2O'] / atm.mu * atm.x_gas['H2O']
+    nctools.ncout3d(basename + '.q', 0, 0, atm.p, water, 'q', longname='q', units='kg/kg')
+
+    # A gas can disappear between two surface temperature trials.
+    for gas in (
+        'CO2', 'O3', 'N2O', 'CO', 'CH4', 'O2', 'NO', 'SO2',
+        'NO2', 'NH3', 'HNO3', 'N2', 'H2', 'He', 'OCS',
+    ):
+        name = gas.lower()
+        path = basename + '.' + name
+        if gas in atm.vol_list:
+            fraction = phys.molar_mass[gas] / atm.mu * atm.x_gas[gas]
+            if np.amax(fraction) > 1.0e-30:
+                nctools.ncout3d(path, 0, 0, atm.p, fraction, name, longname=gas, units='kg/kg')
+                continue
+        Path(path).unlink(missing_ok=True)
 
 
 def radCompSoc(atm, dirs, recalc, rscatter=False,
@@ -43,7 +72,8 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
         rewrite_PT : bool
             Re-write temperature and pressure arrays
         rewrite_gas : bool
-            Re-write composition files
+            Rebuild the Rayleigh spectrum when scattering is enabled.
+            Gas profiles always use the current column.
         verbose : bool
             Print SOCRATES output
     """
@@ -116,7 +146,6 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
 
     check_cfg = lambda fpath: bool(rewrite_cfg or (not os.path.exists(fpath)))
     check_tmp = lambda fpath: bool(rewrite_tmp or (not os.path.exists(fpath)))
-    check_gas = lambda fpath: bool(rewrite_gas or (not os.path.exists(fpath)))
 
     # Write configuration stuff
     fthis = basename+'.surf'
@@ -147,9 +176,7 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
     if check_tmp(fthis): nctools.ncout3d(   fthis, 0, 0,   atm.p,  atm.p, 'p', longname="Pressure", units='PA')
 
 
-    # Gases
-    fthis = basename+'.q'
-    if check_gas(fthis): nctools.ncout3d(   fthis, 0, 0,   atm.p,  phys.molar_mass['H2O'] / atm.mu * atm.x_gas["H2O"], 'q', longname="q", units='kg/kg')
+    _write_gas_profiles(atm, basename)
 
     # Clouds
     if atm.do_cloud:
@@ -161,16 +188,6 @@ def radCompSoc(atm, dirs, recalc, rscatter=False,
 
         fthis = basename+'.clfr'
         if check_tmp(fthis): nctools.ncout3d(   fthis, 0, 0,   atm.p,  atm.clfr, 'clfr', longname="Cloud Fraction", units='NONE')
-
-    allowed_vols = {"CO2", "O3", "N2O", "CO", "CH4", "O2", "NO", "SO2", "NO2", "NH3", "HNO3", "N2", "H2", "He", "OCS"}
-    for vol in atm.vol_list.keys():
-        if vol in allowed_vols:
-            vol_lower = str(vol).lower()
-            fthis = basename+'.'+vol_lower
-            if check_gas(fthis):
-                x_gas_this = phys.molar_mass[vol] / atm.mu * atm.x_gas[vol]
-                if np.amax(x_gas_this) > 1.0e-30:
-                    nctools.ncout3d(basename+'.'+vol_lower, 0, 0, atm.p,  x_gas_this, vol_lower, longname=vol, units='kg/kg')
 
     # Call sequences for run SOCRATES + move data
     if atm.do_cloud:
