@@ -80,7 +80,7 @@ def _prepare_small_column(atm, ncell, nbands):
     atm.tmpl = np.linspace(1200.0, 400.0, nedge)
     atm.mu = np.full(ncell, 0.029)  # kg/mol, air-like mean molar mass
     atm.grav_z = np.full(ncell, atm.grav_s)
-    atm.cp = np.full(ncell, 1000.0)  # J/(kg K)
+    atm.cp = np.full(ncell, 35.0)  # J/(mol K)
     atm.re = np.zeros(ncell)
     atm.lwm = np.zeros(ncell)
     atm.clfr = np.zeros(ncell)
@@ -402,6 +402,61 @@ def test_write_pt_rejects_unknown_pressure_unit(tmp_path):
 # ---------------------------------------------------------------------------
 # netCDF writer
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def column_file(tmp_path, monkeypatch):
+    """Write a column with a vertical gradient on each pressure grid."""
+    (tmp_path / 'version').write_text('test\n')
+    monkeypatch.setenv('RAD_DIR', str(tmp_path))
+    atm = _make_atmos()
+    _prepare_small_column(atm, 6, atm.nbands)
+    water = np.linspace(0.01, 0.5, len(atm.p))
+    atm.x_gas['H2O'] = water
+    atm.x_gas['CO2'] = 0.8 - water
+    atm.x_cond['H2O'] = 0.01 * water
+    for gas, fraction in atm.x_gas.items():
+        atm.p_vol[gas] = atm.p * fraction
+        atm.pl_vol[gas] = atm.pl * np.interp(atm.pl, atm.p, fraction)
+
+    expected = {
+        key: np.column_stack([getattr(atm, key)[g] for g in VOL_MIXING]).astype('f4')
+        for key in ('x_gas', 'x_cond', 'p_vol', 'pl_vol')
+    }
+    path = tmp_path / 'column.nc'
+    atm.write_ncdf(str(path))
+    with Dataset(str(path)) as ds:
+        yield ds, atm, expected
+
+
+@pytest.mark.parametrize('key', ['x_gas', 'x_cond', 'p_vol', 'pl_vol'])
+def test_composition_follows_pressure(column_file, key):
+    """Pair each gas with the pressure at its cell centre or edge."""
+    ds, atm, expected = column_file
+    grid = 'pl' if key == 'pl_vol' else 'p'
+    np.testing.assert_array_equal(ds[grid][:], getattr(atm, grid).astype('f4'))
+    assert [b''.join(row).decode().strip() for row in ds['gases'][:]] == list(VOL_MIXING)
+    assert not np.array_equal(expected[key], expected[key][::-1])
+    np.testing.assert_array_equal(ds[key][:], expected[key])
+
+
+def test_composition_order_attribute(column_file):
+    """Readers use the order attribute to identify pressure-ordered files."""
+    ds, _, _ = column_file
+    assert ds.composition_order == 'pressure'
+
+
+def test_molar_heat_capacity(column_file):
+    """The file gives the molar heat capacity in J/(mol K)."""
+    ds, atm, _ = column_file
+    np.testing.assert_array_equal(ds['cp'][:], atm.cp.astype('f4'))
+    assert ds['cp'].units == 'J/(mol K)'
+
+
+def test_partial_pressure_units(column_file):
+    """The cell and edge partial pressures use Pa."""
+    ds, _, _ = column_file
+    assert ds['p_vol'].units == ds['pl_vol'].units == 'Pa'
 
 
 def test_write_ncdf_round_trips_column(tmp_path, monkeypatch):
