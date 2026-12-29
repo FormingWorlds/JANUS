@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
 
-@pytest.mark.parametrize('script', ['SocRadConv.py', 'demo_instellation.py'])
+@pytest.mark.parametrize('script', ['demo_runaway_greenhouse.py', 'demo_instellation.py'])
 @pytest.mark.parametrize('kind', ['empty', 'populated', 'file', 'link', 'dangling'])
 def test_example_refuses_existing_output(tmp_path, monkeypatch, script, kind):
     """Refuse an occupied path before any data download or change to the user's files."""
