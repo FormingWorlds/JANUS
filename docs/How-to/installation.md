@@ -3,7 +3,7 @@
 This page describes a manual developer installation of JANUS and SOCRATES.
 
 !!! note
-    The standard way of installing JANUS is within the PROTEUS Framework, as described in the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html#10-install-submodules-as-editable). Only use the guide below for a standalone installation of JANUS. 
+    The standard way of installing JANUS is within the PROTEUS Framework, as described in the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html#4-run-the-installer). Only use the guide below for a standalone installation of JANUS.
 
 !!! info "Prerequisites"
     - `git`
@@ -50,15 +50,24 @@ conda activate janus
 
 ## 1. Install SOCRATES
 
-JANUS uses the [SOCRATES](https://github.com/FormingWorlds/SOCRATES) radiative transfer
-code as an external dependency. A helper script is provided to clone and build it:
+Clone JANUS and enter the checkout before you run the SOCRATES installer.
+
+```console
+git clone https://github.com/FormingWorlds/JANUS.git
+cd JANUS
+```
+
+!!! warning
+    Use a new directory for [SOCRATES](https://github.com/FormingWorlds/SOCRATES).
+    The installer can delete an existing SOCRATES checkout at the target path.
 
 ```console
 bash tools/get_socrates.sh /path/to/socrates
 ```
 
-This clones the repository, runs `./configure`, and compiles the code. Once done,
-add the following to your `~/.bashrc` (or `~/.zshrc`):
+The installer clones and compiles SOCRATES. Set `RAD_DIR` in the current shell
+before you run the download commands. Add the same export to `~/.bashrc` or
+`~/.zshrc` for future sessions.
 
 ```console
 export RAD_DIR=/path/to/socrates
@@ -78,8 +87,6 @@ export RAD_DIR=/path/to/socrates
 ## 2. Install JANUS
 
 ```console
-git clone git@github.com:FormingWorlds/JANUS.git
-cd JANUS
 pip install -e .
 ```
 
@@ -133,9 +140,9 @@ export RAD_DIR=/path/to/socrates
 
 ### `FWL_DATA`
 
-Controls where JANUS stores downloaded spectral and stellar data. By default the
-location follows the [XDG base directory specification](https://specifications.freedesktop.org/basedir-spec/latest/).
-Override it with:
+JANUS stores spectral and stellar data in the platform data directory by default.
+On macOS this is usually `~/Library/Application Support/fwl_data`. Run `janus env`
+to see the path. Set `FWL_DATA` to use another directory:
 
 ```console
 export FWL_DATA=/path/to/fwl_data

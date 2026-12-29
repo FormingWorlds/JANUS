@@ -28,9 +28,8 @@ From the root of the JANUS repository:
 ```bash
 pytest -m "(unit or smoke) and not skip"    # what the PR checks run
 pytest -m unit                              # fast unit tests only
-pytest -m smoke                             # real SOCRATES, low resolution, one step
-pytest -m integration                       # full pipeline coupling (nightly)
-pytest -m slow                              # full physics validation (nightly)
+pytest -m smoke                             # insert a stellar spectrum with prep_spec
+pytest -m integration                       # atmospheric solves with SOCRATES
 pytest -m "not skip"                        # everything that should ever run
 ```
 
@@ -60,10 +59,10 @@ pytestmark = [pytest.mark.unit, pytest.mark.timeout(30)]
 
 | Tier | Runs | Timeout |
 |---|---|---|
-| `unit` | Python logic, SOCRATES and file I/O mocked | 30 s |
-| `smoke` | real SOCRATES binary, one step, low resolution | 60 s |
+| `unit` | Python calculations, including file reads and temporary files, without an atmospheric radiation solve | 30 s |
+| `smoke` | Insertion of a stellar spectrum into Oak with the SOCRATES utility `prep_spec` | 60 s |
 | `integration` | full `RadConvEqm` / `MCPA_CBL` pipeline | 300 s |
-| `slow` | long sweeps and full validation | 3600 s |
+| `slow` | Reserved for long runs. No tests currently use this marker. | 3600 s |
 
 In `tests/test_insert_stellar_long_path.py` the smoke limit holds for the test call
 only, because its module fixture fetches Oak and a mirror read alone may take 60 s.
@@ -111,4 +110,4 @@ python tools/check_test_quality.py --check      # anti-happy-path linter (blocki
 python tools/check_test_quality.py --reference-pinned-status
 ```
 
-The same steps run in `.github/workflows/tests.yaml` on every pull request.
+Pull requests run the structure and quality checks in `.github/workflows/tests.yaml`. Run Ruff and the reference inventory locally.

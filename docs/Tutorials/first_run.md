@@ -24,16 +24,16 @@ The plot compares it with 4 published curves, each digitized from a figure:
   all 3 are digitized from Fig. 12a of Hamano et al. (2015).
 - Selsis et al. (2023)[^cite-selsis2023]: the fully convective curve (dash-dot line) of their Fig. 2.
 
-The JANUS run uses a surface pressure of 300 bar (`P_surf` in the config). Fig. 12 of Hamano et al. (2015) is for 260 bar, and Fig. 2 of Selsis et al. (2023) for 270 bar above the critical temperature of water.
+The water inventory corresponds to 300 bar (`P_surf`). If the vapour would be supersaturated at the surface, JANUS reduces the gas pressure to the saturation pressure and removes the excess water. Fig. 12 of Hamano et al. (2015) is for 260 bar, and Fig. 2 of Selsis et al. (2023) for 270 bar above the critical temperature of water.
 
 The data files are in `src/janus/data/comparison_data/`.
 
 ## 2. Run it
 
-From the root of the JANUS repository:
+From the root of the JANUS checkout, run the example in a new directory. The script creates `output/` and stops if that path already exists.
 
 ```bash
-python examples/demo_runaway_greenhouse.py
+mkdir runaway && (cd runaway && python ../examples/demo_runaway_greenhouse.py)
 ```
 
 The run takes a few minutes, since each of the 20 surface temperatures calls SOCRATES
@@ -49,11 +49,11 @@ INFO - Making plot
 INFO - Done!
 ```
 
-Output files are written to `output/`:
+The script writes the plot to `runaway/output/`:
 
 ```
-output/runaway_demo.pdf
-output/runaway_demo.png
+runaway/output/runaway_demo.pdf
+runaway/output/runaway_demo.png
 ```
 
 ---
@@ -65,14 +65,13 @@ The plot shows OLR as a function of surface temperature.
 **The plateau**: OLR barely changes between ~350 K and ~1600 K, staying near
 277 W m⁻². This is the **Simpson-Nakajima radiation limit**: the photosphere
 is trapped within the saturated water vapour region, so increasing the surface
-temperature does not increase the emitting temperature. Any planet receiving
-more stellar radiation than this limit cannot radiate fast enough and enters a
-runaway greenhouse; its oceans evaporate entirely.
+temperature barely changes the emitting temperature. Compare this limit with the
+globally averaged **absorbed** stellar flux. The incident flux alone cannot tell
+you whether an ocean evaporates.
 
-**The steep rise**: above ~1800 K the deep atmosphere becomes supercritical
-(water has no condensed phase above 647 K). The condensing region disappears,
-the photosphere couples back to the surface, and OLR rises steeply into the
-post-runaway regime.
+**The steep rise** above about 1800 K occurs as the saturated region retreats
+to higher altitudes. Radiation from hotter layers escapes through spectral
+windows, so OLR rises steeply.
 
 **The JANUS curve** sits close to the curves of Hamano et al. (2015) and Selsis et al. (2023) on the plateau.
 At 1705.3 K the test pins the JANUS value at 279.0 W m⁻², and linear interpolation of the data files gives 278.8 W m⁻² (Hamano) and 274.3 W m⁻² (Selsis).
@@ -84,12 +83,13 @@ The curve of Selsis et al. (2023) uses fully convective temperature profiles; th
 
 ## 4. The other example
 
-`examples/demo_instellation.py` increases the **stellar instellation** instead of
-the surface temperature, showing how the energy balance changes with orbital
-distance. Run it the same way:
+`examples/demo_instellation.py` increases the orbital distance from 0.3 to
+1.4 au. The planet receives less stellar radiation as it moves farther from
+the star. Run the command from the checkout root. Give this example its own
+directory because it also stops if `output/` exists.
 
 ```console
-python examples/demo_instellation.py
+mkdir instellation && (cd instellation && python ../examples/demo_instellation.py)
 ```
 
 ## 5. Next steps

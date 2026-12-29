@@ -44,7 +44,7 @@ where $\hat T = T/1000$ and the fit constants $A_s$-$E_s$ are taken from the NIS
 
 ### 3.3 Generalised moist pseudoadiabat
 
-When one or more volatile species reach their saturation vapour pressure, the atmosphere becomes convectively unstable and the temperature-pressure slope is set by the **generalised multi-species pseudoadiabat** (Graham et al. 2021 [^cite-graham2021]). This generalises the single-species derivation of Pierrehumbert (2010) [^cite-pierrehumbert2010] to $N$ condensing species of arbitrary concentration and a freely tunable retained condensate fraction $f_c \in [0,1]$.
+JANUS prescribes a convective profile along the **generalised multi-species pseudoadiabat** (Graham et al. 2021 [^cite-graham2021]). Saturated species below their critical temperatures contribute latent heat to the lapse rate. This generalises the single-species derivation of Pierrehumbert (2010) [^cite-pierrehumbert2010] to $N$ condensing species of arbitrary concentration and a freely tunable retained condensate fraction $f_c \in [0,1]$.
 
 The lapse rate is computed in two steps. First, the slope with respect to the **dry partial pressure** $p_d$ (Graham et al. 2021 [^cite-graham2021] Eq. 15):
 
@@ -123,7 +123,7 @@ The tropopause is located by one of two criteria. With the **fixed temperature c
 
 ## 5. Radiative transfer
 
-Radiative fluxes are computed by the **SOCRATES** radiative transfer suite (Edwards & Slingo 1996 [^cite-edwards1996]), which solves the plane-parallel two-stream equations under the correlated-$k$ approximation, using the random overlap method for combined gaseous absorption (Nicholls et al. 2024 [^cite-nicholls2024]).
+SOCRATES (Edwards & Slingo 1996 [^cite-edwards1996]) solves the plane-parallel two-stream equations with the correlated-$k$ approximation. Standalone JANUS uses random overlap by default to combine gaseous absorption (Nicholls et al. 2024 [^cite-nicholls2024]). PROTEUS sets `atmos_clim.overlap_method` to equivalent extinction (`ee`) by default.
 
 ### 5.1 Thermal (longwave) fluxes
 
@@ -153,11 +153,11 @@ where $F_\star$ is the instellation, $f_s = 3/8$ is an axial rotation scaling fa
 
 ### 5.3 Surface emission
 
-The spectral surface emission in each SOCRATES band $b$ is computed from the Planck function at wavenumber $\tilde\nu_b$ (cm$^{-1}$):
+SOCRATES computes surface emission during a model run. The standalone function `surf_Planck_nu` estimates the flux in band $b$ using the central wavenumber $\tilde\nu_b$ and band width $\Delta\tilde\nu_b$, both in cm$^{-1}$:
 
 $$B_b = (1 - \alpha_{\rm surf}) \cdot \pi \cdot \frac{c_1 \tilde\nu_b^3}{\exp(c_2 \tilde\nu_b / T_s) - 1} \cdot \Delta\tilde\nu_b \tag{15}$$
 
-with radiation constants $c_1 = 1.191042 \times 10^{-5}$ and $c_2 = 1.4387752$ (CGS wavenumber units), and surface albedo $\alpha_{\rm surf}$.
+with radiation constants $c_1 = 1.191042 \times 10^{-5}$ and $c_2 = 1.4387752$ (CGS wavenumber units), and surface albedo $\alpha_{\rm surf}$. Divide the right side of Eq. 15 by 1000 to convert from erg cm$^{-2}$ s$^{-1}$ to W m$^{-2}$.
 
 ### 5.4 Energy balance
 
@@ -169,13 +169,13 @@ The net radiative flux used as the interior-atmosphere boundary condition is (Li
 
 $$F_{\rm net} = F_{\rm LW}^{\uparrow} + F_{\rm SW}^{\uparrow} - F_{\rm LW}^{\downarrow} - F_{\rm SW}^{\downarrow} \tag{17}$$
 
-Positive $F_{\rm net}$ indicates the atmosphere is losing energy (cooling); negative indicates heating.
+Positive $F_{\rm net}$ means that energy flows upwards. A layer cools radiatively when the net upward flux at its top exceeds that at its base.
 
 ---
 
 ## 6. Coupled interior-atmosphere boundary condition
 
-When coupled to an interior model, JANUS finds the surface temperature $T_s$ such that the conductive flux through the surface skin layer equals the net atmospheric flux (Nicholls et al. 2024 [^cite-nicholls2024]):
+For a prescribed surface temperature, PROTEUS calls `MCPA` directly. With a conductive surface layer, `MCPA_CBL` finds the surface temperature $T_s$ at which the conductive flux equals the net atmospheric flux (Nicholls et al. 2024 [^cite-nicholls2024]):
 
 $$F_{\rm c} = \frac{k_{\rm c}}{d_{\rm c}} (T_{\rm magma} - T_s) = F_{\rm net} \tag{18}$$
 

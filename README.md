@@ -14,9 +14,9 @@ Named for [Janus](https://en.wikipedia.org/wiki/Janus), the two-faced Roman god 
 
 ## Atmosphere model
 
-- **Generalised moist pseudoadiabat.** The troposphere follows the multi-species pseudoadiabat of Graham et al. (2021), which lets several volatiles condense together, capped by a prescribed stratosphere above a diagnosed tropopause.
+- **Generalised moist pseudoadiabat.** The troposphere follows the multi-species pseudoadiabat of Graham et al. (2021)[^cite-graham2021], which lets several volatiles condense together, capped by a prescribed stratosphere above a diagnosed tropopause.
 - **Radiative transfer.** Shortwave, longwave, and net fluxes are computed with the SOCRATES correlated-k code over a user-selected spectral file and stellar spectrum.
-- **Two entry points.** `RadConvEqm` sets the atmosphere to a temperature profile along the general adiabat, while `MCPA_CBL` builds the multiple-condensible pseudoadiabat and steps the surface temperature to conserve energy across a conductive boundary layer.
+- **Surface temperature.** Use `MCPA` for a prescribed surface temperature or `MCPA_CBL` to solve for it across a conductive surface layer. `RadConvEqm` computes the moist profile and can also compute a dry profile.
 
 ## Documentation
 
@@ -31,7 +31,7 @@ Full documentation is at **[proteus-framework.org/JANUS](https://proteus-framewo
 
 ## Installation
 
-> **Note:** The standard way of installing JANUS is within the PROTEUS framework, as described in the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html#10-install-submodules-as-editable). The steps below are for a standalone installation.
+> **Note:** The standard way of installing JANUS is within the PROTEUS framework, as described in the [PROTEUS installation guide](https://proteus-framework.org/PROTEUS/How-to/installation.html#4-run-the-installer). The steps below are for a standalone installation.
 
 JANUS has one compiled dependency, [SOCRATES](https://github.com/FormingWorlds/SOCRATES), which a helper script clones and builds. **Prerequisites:** `git`, Python 3.11+, a Fortran/C build toolchain (`gfortran`, `gcc`, `make`), and NetCDF tools with NetCDF-Fortran development headers.
 
@@ -44,7 +44,7 @@ bash tools/get_socrates.sh /path/to/socrates
 export RAD_DIR=/path/to/socrates
 
 # 2. Install JANUS (add ,docs for a local documentation build)
-pip install -e .[develop]
+pip install -e '.[develop]'
 
 # 3. Point FWL_DATA at a data directory and download spectral + stellar data
 export FWL_DATA=/path/to/fwl_data
@@ -56,28 +56,30 @@ janus download stellar
 
 ## Quick start
 
-The two entry points are importable directly from `janus.modules`:
+Import the solvers from `janus.modules`:
 
 ```python
-from janus.modules import RadConvEqm, MCPA_CBL
+from janus.modules import MCPA, MCPA_CBL, RadConvEqm
 ```
 
-The `examples/` folder holds runnable scripts that set up an atmosphere, prepare a spectral file, and solve for the profile and fluxes:
+Each example creates `output/` in the current directory and stops if that path exists. Run each command in its own directory from the root of the JANUS checkout:
 
 ```console
-python examples/demo_runaway_greenhouse.py   # runaway-greenhouse OLR curve
-python examples/demo_instellation.py         # profile vs instellation
+mkdir runaway && (cd runaway && python ../examples/demo_runaway_greenhouse.py)
+mkdir instellation && (cd instellation && python ../examples/demo_instellation.py)
 ```
 
 See the [first-run tutorial](https://proteus-framework.org/JANUS/Tutorials/first_run.html) for the full walkthrough.
 
 ## Citation
 
-If you use JANUS in published work, please cite the methods papers below. The full reference list is on the [Publications page](https://proteus-framework.org/JANUS/Reference/publications.html).
+If you use JANUS in published work, please cite Graham et al. (2021)[^cite-graham2021], Lichtenberg et al. (2021)[^cite-lichtenberg2021] and Boukrouche et al. (2021)[^cite-boukrouche2021]. See the [Publications page](https://proteus-framework.org/JANUS/Reference/publications.html) for the full list.
 
-- Graham, R.J., Lichtenberg, T., Boukrouche, R., & Pierrehumbert, R.T. (2021). *A multispecies pseudoadiabat for simulating condensable-rich exoplanet atmospheres.* **PSJ** 2, 207. [\[DOI\]](https://doi.org/10.3847/PSJ/ac214c)
-- Lichtenberg, T., Bower, D.J., Hammond, M., Boukrouche, R., Sanan, P., Tsai, S.-M., & Pierrehumbert, R.T. (2021). *Vertically resolved magma ocean-protoatmosphere evolution.* **JGR Planets** 126, e2020JE006711. [\[DOI\]](https://doi.org/10.1029/2020JE006711)
-- Boukrouche, R., Lichtenberg, T., & Pierrehumbert, R.T. (2021). *Beyond runaway: initiation of the post-runaway greenhouse state on rocky exoplanets.* **ApJ** 919, 130. [\[DOI\]](https://doi.org/10.3847/1538-4357/ac1345)
+[^cite-lichtenberg2021]: T. Lichtenberg, D. J. Bower, M. Hammond, R. Boukrouche, P. Sanan, S.-M. Tsai, R. T. Pierrehumbert, *[Vertically Resolved Magma Ocean-Protoatmosphere Evolution: H₂, H₂O, CO₂, CH₄, CO, O₂, and N₂ as Primary Absorbers](https://doi.org/10.1029/2020JE006711)*, Journal of Geophysical Research: Planets, 126, e2020JE006711, 2021. [SciX](https://scixplorer.org/abs/2021JGRE..12606711L/abstract).
+
+[^cite-graham2021]: R. J. Graham, T. Lichtenberg, R. Boukrouche, R. T. Pierrehumbert, *[A Multispecies Pseudoadiabat for Simulating Condensable-rich Exoplanet Atmospheres](https://doi.org/10.3847/PSJ/ac214c)*, The Planetary Science Journal, 2, 207, 2021. [SciX](https://scixplorer.org/abs/2021PSJ.....2..207G/abstract).
+
+[^cite-boukrouche2021]: R. Boukrouche, T. Lichtenberg, R. T. Pierrehumbert, *[Beyond Runaway: Initiation of the Post-runaway Greenhouse State on Rocky Exoplanets](https://doi.org/10.3847/1538-4357/ac1345)*, The Astrophysical Journal, 919, 130, 2021. [SciX](https://scixplorer.org/abs/2021ApJ...919..130B/abstract).
 
 ## License
 

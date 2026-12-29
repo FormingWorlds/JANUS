@@ -32,16 +32,16 @@ Every test in the suite carries exactly one tier marker, applied at module level
 
 | Marker | What it tests | Per-test budget | CI surface |
 |---|---|---|---|
-| `unit` | Python logic, individual helpers, saturation and heat-capacity fits, surface-flux and adiabat formulae. The SOCRATES binary and file I/O are mocked. | < 100 ms | PR + nightly |
-| `smoke` | The real SOCRATES binary on a minimal configuration (low resolution, one step). | < 30 s | PR + nightly |
+| `unit` | Python calculations, including file reads and temporary files, without an atmospheric radiation solve | < 100 ms | PR + nightly |
+| `smoke` | Insertion of a stellar spectrum into Oak with the SOCRATES utility `prep_spec` | < 30 s | PR + nightly |
 | `integration` | The full `RadConvEqm` / `MCPA_CBL` pipeline coupling. | minutes | Nightly only |
-| `slow` | Long parameter sweeps and full physics validation. | up to an hour | Nightly only |
+| `slow` | Reserved for long runs. No tests currently use this marker. | up to an hour | Nightly only |
 | `skip` | Placeholder, deliberately disabled. | n/a | Never |
 
 Live counts are shown by the `tests`, `unit tests`, and `integration tests` badges at the top of this page and by `pytest -m <tier> --collect-only -q` locally.
 
-Tests without a tier marker are invisible to CI.
-The PR gate runs `pytest -m "(unit or smoke) and not skip"`; the nightly runs everything in `(unit or smoke or integration or slow) and not skip`.
+The structure check rejects test files that lack a module-level tier marker.
+Pull requests run the unit and smoke tests. The nightly workflow also selects the integration and slow tiers. Both exclude tests marked `skip`.
 
 ## Module-level marker and timeout
 
@@ -143,7 +143,7 @@ When a new physics source is added, its per-source test file is created at the s
 | `no_assertions` | Function with zero assertions (only valid for a test that exercises an exception path with `pytest.raises`). |
 | `weak_assert_*` | Standalone `assert result is not None`, `assert result > 0`, `assert len(result) > 0`, etc., as the sole meaningful check. A weak assertion *alongside* a strong primary one (the sign guard in a discrimination pattern) is not flagged. |
 | `float_eq_literal` | `==` adjacent to a numeric literal in a test body (use `pytest.approx`). |
-| `missing_importorskip` | An optional dependency (`hypothesis`, `mors`) imported at module top without a preceding `pytest.importorskip('<name>')`. The PR image installs with `--no-deps`; without `importorskip`, collection fails. |
+| `missing_importorskip` | Call `pytest.importorskip` before a module-level import of an optional dependency such as `mors`. The pull request workflow installs the `develop` extra, which includes MORS. Other environments can lack it. |
 
 The linter runs in two modes:
 
@@ -161,10 +161,9 @@ An advisory mode reports gaps without failing CI:
 
 ```console
 pytest -m unit                              # fast unit tests
-pytest -m smoke                             # minimal-config SOCRATES tests
-pytest -m integration                       # full pipeline coupling
-pytest -m slow                              # sweeps and full validation
-pytest -m "(unit or smoke) and not skip"    # PR-gate selection
+pytest -m smoke                             # insert a stellar spectrum with prep_spec
+pytest -m integration                       # atmospheric solves with SOCRATES
+pytest -m "(unit or smoke) and not skip and not slow and not integration"
 pytest -m "not skip"                        # everything that should ever run
 ```
 
@@ -203,7 +202,7 @@ Two gates are declared in `pyproject.toml`:
 | Gate | Tests included | Threshold key | Where it runs |
 |---|---|---|---|
 | Fast | `unit + smoke` | `[tool.janus.coverage_fast].fail_under` | PR `Run unit + smoke tests` step |
-| Full | `unit + smoke + integration + slow` | `[tool.coverage.report].fail_under` | Nightly `coverage report` |
+| Full | `unit + smoke + integration + slow` | `[tool.coverage.report].fail_under` | Nightly `pytest --cov-fail-under` |
 
 Both gates ratchet toward 90 %, capped at 90 % (`tools/update_coverage_threshold.py` enforces `ECOSYSTEM_CEILING = 90.0`); neither may be manually decreased.
 The PR gate has a pre-flight step that fetches the base branch's `pyproject.toml` and rejects any PR that drops `[tool.coverage.report].fail_under` below `min(base, 90.0)`.
@@ -225,4 +224,4 @@ Nightly (`.github/workflows/nightly.yml`) runs the full suite, uploads coverage 
 
 ## Canonical specification
 
-The repository-wide rules that every PROTEUS-ecosystem submodule follows are at [proteus-framework.org/PROTEUS/Explanations/ecosystem_testing_standard/](https://proteus-framework.org/PROTEUS/Explanations/ecosystem_testing_standard/).
+See the [PROTEUS test instructions](https://proteus-framework.org/PROTEUS/How-to/testing.html).
