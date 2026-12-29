@@ -5,7 +5,10 @@ mpl.use('Agg')
 mpl.rcParams.update({'font.size': 12})
 
 import matplotlib.pyplot as plt
-import os, shutil, toml
+import os
+import toml
+from contextlib import chdir
+from tempfile import TemporaryDirectory
 import numpy as np
 from matplotlib.ticker import MultipleLocator
 from importlib.resources import files
@@ -14,7 +17,7 @@ from janus.utils.logs import setup_logger
 log = setup_logger()
 
 from janus.modules import RadConvEqm
-from janus.utils import atmos, CleanOutputDir, DownloadSpectralFiles, DownloadStellarSpectra, ReadBandEdges, StellarSpectrum
+from janus.utils import atmos, DownloadSpectralFiles, DownloadStellarSpectra, ReadBandEdges, StellarSpectrum
 import mors
 
 from janus.utils.data import spectral_file_dir, stellar_spectra_dir
@@ -32,11 +35,10 @@ if __name__=='__main__':
             "janus": str(files("janus"))+"/",
             "output": os.path.abspath(os.getcwd())+"/output/"
             }
-
-    # Tidy directory
-    if os.path.exists(dirs["output"]):
-        shutil.rmtree(dirs["output"])
-    os.mkdir(dirs["output"])
+    try:
+        os.mkdir("output")
+    except FileExistsError:
+        raise SystemExit("output already exists. Move it or run in a new directory.") from None
 
     #Download required spectral files
     DownloadSpectralFiles("Oak")
@@ -94,7 +96,10 @@ if __name__=='__main__':
       log.info("T_surf = %d K" % Ts_arr[i])
       atmos.setSurfaceTemperature(atm, Ts_arr[i])
 
-      _, atm_moist = RadConvEqm(dirs, time, atm, standalone=True, cp_dry=False, trppD=False, rscatter=False)
+      with TemporaryDirectory(dir=dirs["output"]) as work, chdir(work):
+          _, atm_moist = RadConvEqm(
+              dirs, time, atm, standalone=True, cp_dry=False, trppD=False, rscatter=False,
+          )
 
       OLR_arr.append(atm_moist.LW_flux_up[0])
       log.info(" ")
@@ -138,10 +143,6 @@ if __name__=='__main__':
     fig.savefig(dirs["output"]+"runaway_demo.pdf", bbox_inches='tight')
     fig.savefig(dirs["output"]+"runaway_demo.png", bbox_inches='tight', dpi=190)
     log.info(" ")
-
-    # Tidy
-    CleanOutputDir(os.getcwd())
-    CleanOutputDir(dirs['output'])
 
     # Done
     log.info("Done!")

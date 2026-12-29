@@ -8,14 +8,17 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 from importlib.resources import files
 
-import os, shutil, toml
+import os
+import toml
+from contextlib import chdir
+from tempfile import TemporaryDirectory
 import numpy as np
 
 from janus.utils.logs import setup_logger
 log = setup_logger()
 
 from janus.modules import MCPA_CBL
-from janus.utils import atmos, CleanOutputDir, DownloadSpectralFiles, DownloadStellarSpectra, ReadBandEdges, StellarSpectrum
+from janus.utils import atmos, DownloadSpectralFiles, DownloadStellarSpectra, ReadBandEdges, StellarSpectrum
 
 import mors
 
@@ -33,11 +36,10 @@ if __name__=='__main__':
             "janus": str(files("janus"))+"/",
             "output": os.path.abspath(os.getcwd())+"/output/"
             }
-
-    # Tidy directory
-    if os.path.exists(dirs["output"]):
-        shutil.rmtree(dirs["output"])
-    os.mkdir(dirs["output"])
+    try:
+        os.mkdir("output")
+    except FileExistsError:
+        raise SystemExit("output already exists. Move it or run in a new directory.") from None
 
     #Download required spectral files
     DownloadSpectralFiles("Oak")
@@ -102,7 +104,11 @@ if __name__=='__main__':
       atm.instellation = baraffe.BaraffeSolarConstant(time['star'], r_arr[i])
       atmos.setTropopauseTemperature(atm)
 
-      atm = MCPA_CBL(dirs, atm, False, rscatter = True, T_surf_max=9.0e99, T_surf_guess = atm.trppT+100)
+      with TemporaryDirectory(dir=dirs["output"]) as work, chdir(work):
+          atm = MCPA_CBL(
+              dirs, atm, False, rscatter=True,
+              T_surf_max=9.0e99, T_surf_guess=atm.trppT + 100,
+          )
 
       asf_arr.append(atm.SW_flux_down[0] * -1.0)  # directed downwards => minus sign
       OLR_arr.append(atm.LW_flux_up[0])
@@ -184,11 +190,6 @@ if __name__=='__main__':
     ax2.set_xlabel("Orbital separation [AU]")
     fig.subplots_adjust(hspace=0.08)
     fig.savefig(dirs["output"]+"inst_%dK.pdf"%T_magma, bbox_inches='tight')
-
-
-    # Tidy
-    CleanOutputDir(os.getcwd())
-    CleanOutputDir(dirs['output'])
 
     # Done
     log.info("Done!")
